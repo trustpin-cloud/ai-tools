@@ -1,24 +1,24 @@
 # Kotlin: Android (kotlin-attest)
 
-Source: https://docs.trustpin.cloud/sdk/kotlin-attestation. API reference: https://trustpin-cloud.github.io/kotlin.sdk
+Source: https://docs.trustpin.cloud/attestation/sdk/kotlin. API reference: https://trustpin-cloud.github.io/kotlin.sdk
 
 ## Requirements
 
-Android API 25+, Kotlin 2.3.0+. `kotlin-sdk` set up in the app at the same version as `kotlin-attest` (7.1.1 or later). Key Attestation needs hardware-backed key attestation (emulators offer only software attestation, never accepted). Play Integrity needs Google Play on the device, and only when the policy asks for it.
+Android API 25+, Kotlin 2.2.0+ (the libraries target JVM 11). `kotlin-sdk` set up in the app at the same version as `kotlin-attest`, 8.0.0; any adapter (`trustpin-okhttp`, `trustpin-ktor`) on that version too. Upgrading from 7.x: follow https://docs.trustpin.cloud/sdk/kotlin#migrating-to-800 first. Key Attestation needs hardware-backed key attestation (emulators offer only software attestation, never accepted). Play Integrity needs Google Play on the device, and only when the policy asks for it.
 
 ## Install
 
 ```kotlin
 dependencies {
-    implementation("cloud.trustpin:kotlin-sdk:7.1.1")
-    implementation("cloud.trustpin:kotlin-attest:7.1.1")
+    implementation("cloud.trustpin:kotlin-sdk:8.0.0")
+    implementation("cloud.trustpin:kotlin-attest:8.0.0")
     // The adapter for the app's client, if not already there:
-    implementation("cloud.trustpin:trustpin-okhttp:7.1.1")   // OkHttp, Retrofit
-    implementation("cloud.trustpin:trustpin-ktor:7.1.1")     // Ktor with the OkHttp engine
+    implementation("cloud.trustpin:trustpin-okhttp:8.0.0")   // OkHttp, Retrofit
+    implementation("cloud.trustpin:trustpin-ktor:8.0.0")     // Ktor with the OkHttp engine; includes trustpin-okhttp
 }
 ```
 
-Follow the project's convention (version catalog, Groovy DSL). The AARs ship their consumer R8 rules; `kotlin-attest` declares no permissions and always brings the Play Integrity library.
+Follow the project's convention (version catalog, Groovy DSL). The adapters do not bring OkHttp or Ktor; the app supplies its own. The AARs ship their consumer R8 rules; `kotlin-attest` declares no permissions and always brings the Play Integrity library.
 
 ## Configure
 
@@ -28,6 +28,8 @@ Add to `app/src/main/assets/trustpin.json`, next to the pinning keys:
 "attest_verifier_url": "https://attest.example.com",
 "attested_hosts": ["api.example.com"]
 ```
+
+The verifier URL's host and every attested host are written in ASCII form (an internationalized name in its `xn--` form); a Unicode host makes `TrustPinAttestConfiguration` throw `InvalidConfiguration`. One to fifty hosts, no duplicates; `*.example.com` covers exactly one label.
 
 Add `"google_cloud_project_number": "<number>"` only when the policy uses Play Integrity: with a number, the app contacts Google Play services from setup on (declare it in Play Console's Data safety form). The number is the Cloud project **number**, not its id.
 
@@ -40,6 +42,10 @@ import cloud.trustpin.kotlin.attest.TrustPinAttest
 import cloud.trustpin.kotlin.attest.TrustPinAttestConfiguration
 import cloud.trustpin.kotlin.attest.TrustPinAttestError
 import cloud.trustpin.kotlin.attest.fromAssets   // extension function: this import is required
+import cloud.trustpin.kotlin.sdk.TrustPin
+import cloud.trustpin.kotlin.sdk.TrustPinConfiguration
+import cloud.trustpin.kotlin.sdk.TrustPinError
+import cloud.trustpin.kotlin.sdk.fromAssets
 
 appScope.launch {
     try {
@@ -47,13 +53,15 @@ appScope.launch {
         TrustPinAttest.setup(this@MyApp, TrustPinAttestConfiguration.fromAssets(this@MyApp))
         TrustPinAttest.bindToHeader("Authorization")
         TrustPinAttest.prefetch()
+    } catch (e: TrustPinError) {
+        // Pinning setup failed. Log it; do not fall back to an unpinned client.
     } catch (e: TrustPinAttestError) {
         // Log it. Do not block launch; requests go out without the header.
     }
 }
 ```
 
-`setup` makes no verifier call. A second `setup` throws `AlreadyInitialized`. Set attestation up in the process that does the networking. Named instances: `TrustPinAttest.instance("id")` pairs with `TrustPin.instance("id")`. Java: `setupBlocking` and the other `...Blocking` forms, off the main thread.
+`setup` makes no verifier call. A second `setup` throws `AlreadyInitialized`; one made while the first is still running throws `InvalidConfiguration`. Set attestation up in the process that does the networking. Named instances: `TrustPinAttest.instance("id")` pairs with `TrustPin.instance("id")`. Java: `setupBlocking` and the other `...Blocking` forms, off the main thread.
 
 ## Send the header
 
@@ -61,7 +69,7 @@ appScope.launch {
 |---|---|
 | OkHttp or Retrofit pinned with `.trustPin()` | Added automatically, including the right header on each redirect. Build the client after `TrustPin.setup` |
 | Ktor with `engine { trustPin() }` | Added automatically |
-| OkHttp pinned with `makeTlsPair()` by hand | Switch to the adapter's `.trustPin()`, which also installs the attestation interceptor |
+| OkHttp pinned with `makeTlsPair()` by hand | Switch to the adapter's `.trustPin()`, which also installs the attestation interceptor. From 8.0.0 an OkHttp client given the socket factory and trust manager by hand is not supported for pinning either |
 | Any other client | `TrustPinAttest.attestationHeaders(url, requestHeaders)`, add them yourself, and turn automatic redirects off (or rebuild each hop's headers with `TrustPin.redirectedRequestHeaders`) |
 | gRPC, WebSockets | `TrustPinAttest.getToken()`, sent in `TrustPinAttest.HEADER_NAME` |
 

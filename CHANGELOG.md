@@ -1,5 +1,22 @@
 # Changelog
 
+## 2.0.0
+
+- All three skills target the 8.0.0 SDKs and trustpin-cli 8.0.3. Every TrustPin package in an app is expected on one 8.0.x version; upgrades from 7.x follow each platform's "Migrating to 8.0.0" section.
+- `trustpin-integration` and `trustpin-cicd` cover pinning policies (Strict leaf, Leaf or issuer, Leaf or root). Choosing a domain's policy and approving a certificate authority stay with the user in the TrustPin console; the skills never do either, and a pipeline publishes a project with an issuer or root policy only with a digest a person approved.
+- Upgrade-relevant changes the skills now teach: Swift is installed with Swift Package Manager only; Flutter's Dio integration is `TrustPinDioAdapter` (`TrustPinDioInterceptor` was removed); attested and pinned hosts are written in ASCII form; WebAuthn signing is gone from the CLI.
+- CLI reference: the `trustpin-cloud/trustpin` tap, digests for all four v8.0.3 binaries, credentials from the environment or standard input, and the 8.0 exit and error codes.
+
+Verification for this release:
+
+| Platform | Packages | What was checked |
+|---|---|---|
+| Swift | TrustPinKit, TrustPinAttestKit 8.0.0 | API names checked against the 8.0.0 source and documentation; not recompiled |
+| Kotlin | kotlin-sdk, kotlin-attest, trustpin-okhttp, trustpin-ktor 8.0.0 | API names checked against the 8.0.0 source and documentation; not recompiled |
+| Flutter | trustpin_sdk, trustpin_attest 8.0.0 | API names checked against the 8.0.0 source and documentation; not re-analyzed |
+| React Native | @trustpin/react-native, @trustpin/react-native-attest 8.0.0 | API names checked against the 8.0.0 source and documentation; not re-type-checked |
+| CLI | trustpin-cli 8.0.3 | Flags and codes checked against the 8.0.3 source; the four binaries checked against their published digests |
+
 ## 1.2.1
 
 - `trustpin-attestation` targets the attestation verifier `trustpincloud/attest-verifier` 1.0.0 or later, and installs kotlin-attest, trustpin_attest and @trustpin/react-native-attest 7.1.1. The snippets for sensitive operations add the attestation header before asking for the assertion headers, so the assertion is bound to that request's session. On Android, a debug token identifies the app by the package name it runs under, so a debug build with an `applicationIdSuffix` needs its own entry in the policy.

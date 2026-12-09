@@ -1,6 +1,6 @@
 # React Native, bare and Expo (@trustpin/react-native-attest)
 
-Source: https://docs.trustpin.cloud/sdk/react-native-attestation. Package: https://www.npmjs.com/package/@trustpin/react-native-attest
+Source: https://docs.trustpin.cloud/attestation/sdk/react-native. Package: https://www.npmjs.com/package/@trustpin/react-native-attest
 
 ## How this platform differs
 
@@ -8,7 +8,7 @@ Like pinning, attestation starts in **native code** before JavaScript runs, from
 
 ## Requirements
 
-React Native 0.85+ (New Architecture), iOS 15+, Android API 25+, Kotlin 2.3.0+. `@trustpin/react-native` set up at the same version as `@trustpin/react-native-attest` (7.1.1 or later). Expo Go cannot run it: a development build is required. The native device requirements apply (`references/swift.md`, `references/kotlin.md`).
+React Native 0.85+ (New Architecture), iOS 15+, Android API 25+, Kotlin Gradle plugin 2.2.0+. `@trustpin/react-native` set up at the same version as `@trustpin/react-native-attest`, 8.0.0 (the attestation package's peer range is `~8.0.0`). Upgrading from 7.x: follow https://docs.trustpin.cloud/sdk/react-native#migrating-to-800 first; going back to 7.x is not supported. React Native uses the default TrustPin instance only. Expo Go cannot run it: a development build is required. The native device requirements apply (`references/swift.md`, `references/kotlin.md`).
 
 ## Install
 
@@ -16,7 +16,7 @@ React Native 0.85+ (New Architecture), iOS 15+, Android API 25+, Kotlin 2.3.0+. 
 npm install @trustpin/react-native @trustpin/react-native-attest
 ```
 
-Use the package manager the project already uses.
+Use the package manager the project already uses, and keep both packages on the same 8.0.x version.
 
 ## Expo
 
@@ -30,11 +30,11 @@ List the plugin with the pinning one:
 }]
 ```
 
-Then `npx expo prebuild`. The plugin adds the attestation keys to the config files the pinning plugin writes, the App Attest entitlement, and the native start call right after pinning's. Other props: `googleCloudProjectNumber` (Android, Play Integrity only), `logLevel` (`none`, `error`, `warning`, `info`, `debug`). `appAttestEnvironment` defaults to `production`; use `development` for dev-client builds. Prefer `app.config.js` with environment variables in a public repository.
+Then `npx expo prebuild`. The plugin adds the attestation keys to the config files the pinning plugin writes, the App Attest entitlement, and the native start call right after pinning's. `attestedHosts` are in ASCII form (`xn--` for an internationalized name). Other props: `googleCloudProjectNumber` (Android, Play Integrity only), `logLevel` (`none`, `error`, `warning`, `info`, `debug`; default `error`). `appAttestEnvironment` defaults to `production`; use `development` for dev-client builds. Prefer `app.config.js` with environment variables in a public repository.
 
 ## Bare React Native
 
-1. Add the attestation keys to the config files pinning reads: `AttestVerifierURL` and `AttestedHosts` in `ios/<App>/TrustPin-Info.plist`; `attest_verifier_url`, `attested_hosts` (and `google_cloud_project_number` only for Play Integrity) in `android/app/src/main/assets/trustpin.json`.
+1. Add the attestation keys to the config files pinning reads: `AttestVerifierURL` and `AttestedHosts` in `ios/<App>/TrustPin-Info.plist`; `attest_verifier_url`, `attested_hosts` (and `google_cloud_project_number` only for Play Integrity) in `android/app/src/main/assets/trustpin.json`. Hosts in ASCII form, as in `references/swift.md`.
 2. Start attestation right after pinning:
 
 ```swift
@@ -57,7 +57,7 @@ override fun onCreate() {
 }
 ```
 
-3. The App Attest capability on the iOS app target. Then `cd ios && pod install` and rebuild.
+3. The App Attest capability on the iOS app target. The `trustpin_post_install(installer)` line that the pinning setup puts at the end of the `post_install` block in `ios/Podfile` also links and embeds TrustPinAttestKit; check it is there. Then `cd ios && pod install` and rebuild.
 
 ## JavaScript side
 
@@ -92,7 +92,7 @@ await fetch(url, { method: 'POST', headers, body });
 - iOS simulator: `TRUSTPIN_DEBUG_TOKEN` in the Xcode scheme's environment, or `TrustPinReactNativeAttest.start(debugToken:)` from a debug-only build setting.
 - Android: `TrustPinReactNativeAttest.start(this, level, BuildConfig.TRUSTPIN_DEBUG_TOKEN)` from a debug-only build field (`references/kotlin.md`).
 
-Never in a config file, `app.json`, or JavaScript source.
+Never in a config file, `app.json`, or JavaScript source. The Expo plugin passes no debug token: after `npx expo prebuild`, apply the steps above to the generated native projects (`--clean` discards them).
 
 ## Errors
 

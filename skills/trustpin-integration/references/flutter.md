@@ -4,18 +4,24 @@ Source: https://docs.trustpin.cloud/sdk/dart. API reference: https://trustpin-cl
 
 ## Requirements
 
-Flutter 3.44.0+. iOS 15+, Android API 25+, macOS 13+. iOS/macOS: Swift 6.1+, Xcode 16.3+, through Swift Package Manager only: from 7.1.0 the plugin ships no podspec, so an app that turned Swift Package Manager off must turn it back on (`flutter config --enable-swift-package-manager`). Android: Kotlin 2.3.0+, Java 11+. The package bundles the native SDKs, so there is nothing else to install.
+Flutter 3.44.0+. iOS 15+, Android API 25+, macOS 13+. No web, Windows or Linux implementation.
 
-If the project is below Flutter 3.44, stop and tell the user. Do not upgrade Flutter as a side effect.
+- iOS/macOS: Xcode 26.3+ (Swift 6.2.4+), through Swift Package Manager only: the plugin ships no podspec, so an app that turned Swift Package Manager off must turn it back on (`flutter config --enable-swift-package-manager`). Set `IPHONEOS_DEPLOYMENT_TARGET = 15.0` (or `MACOSX_DEPLOYMENT_TARGET = 13.0`) or higher in the Xcode build settings, and run `flutter build ios --config-only` (or `macos`) before building from Xcode, since `flutter pub get` resets the generated package wrapper.
+- macOS, and iPhone or iPad apps on a Mac: the app must be signed with the application identifier entitlement of its own App ID, in every build configuration (Debug, Profile, Release). Flutter's macOS template signs ad hoc until a development team is selected for the `Runner` target; signed ad hoc, setup fails with `CONFIG_INTEGRITY_FAILED`. Tell the user to select a team in Xcode (Signing & Capabilities).
+- Android: Kotlin 2.2.0+, compile SDK 36, OkHttp 4.12.0 or later (the plugin brings 4.12.0; an app on a later OkHttp, 5.x included, keeps its version).
+
+The package bundles the native SDKs (8.0.x), so there is nothing else to install. If the project is below Flutter 3.44, stop and tell the user. Do not upgrade Flutter as a side effect.
 
 ## Install
 
 ```yaml
 dependencies:
-  trustpin_sdk: ^7.1.1
+  trustpin_sdk: ^8.0.0
 ```
 
-Then `flutter pub get`. Confirm `minSdk 25` or higher in `android/app/build.gradle`.
+Then `flutter pub get`. Confirm `minSdk 25` or higher in `android/app/build.gradle`. If the app uses attestation, `trustpin_attest` must be on the same 8.0.x version.
+
+Upgrading from 7.x: 8.0.0 is a major release and the HTTP integrations changed. Read "Migrating to 8.0.0" (https://docs.trustpin.cloud/sdk/dart#migrating-to-800) and apply every item that touches the app. Going back to 7.x is not supported.
 
 ## Config files
 
@@ -60,6 +66,10 @@ Sandboxed macOS apps also need the network client entitlement in both `macos/Run
 }
 ```
 
+Flutter adds the `INTERNET` permission only to debug and profile builds. Confirm `<uses-permission android:name="android.permission.INTERNET" />` is in `android/app/src/main/AndroidManifest.xml`, or release builds cannot reach the network.
+
+Optional keys, as on the native SDKs: `ConfigurationURL` / `configuration_url` (HTTPS, public host, exact signed file), `EmbeddedConfigurationFile` / `embedded_configuration_asset` (RASP-protected apps only; a copy of a configuration published for the project, shipped per platform, never as a Flutter asset).
+
 ## Initialize
 
 ```dart
@@ -78,7 +88,7 @@ Future<void> main() async {
 }
 ```
 
-Setup is one-shot: a second call on the same instance throws `ALREADY_INITIALIZED`. Watch for this with hot restart during development and in tests.
+Setup is one-shot: a second call on the same instance throws `ALREADY_INITIALIZED`. Watch for this with hot restart during development and in tests. `await TrustPin.shared.isConfigurationLoaded` is a non-fetching status read.
 
 Per-flavor files:
 
@@ -92,28 +102,38 @@ await TrustPin.shared.setupWithNativeBundle(
 
 ## Wire the HTTP client
 
-**Dio (recommended)**: add the interceptor to the existing `Dio` instance, and pass that instance so the interceptor can follow redirects of requests that carry an attestation header.
+Only two clients are pinned: `TrustPinHttpClient` (`package:http`) and a `Dio` whose adapter is `TrustPinDioAdapter`. Both send each request through the platform's HTTP client (OkHttp on Android, `URLSession` on iOS and macOS), and TrustPin verifies the server in the TLS handshake of every connection, each redirect hop included. Call setup first.
+
+**Dio**: set the adapter on the existing `Dio` instance.
 
 ```dart
-dio.interceptors.add(TrustPinDioInterceptor(dio: dio));
+dio.httpClientAdapter = TrustPinDioAdapter();
 ```
 
-Pinning failures arrive as a `DioException` whose `error` is a `TrustPinException`.
+It replaces Dio's own `IOHttpClientAdapter`, so `createHttpClient` and `validateCertificate` settings no longer apply; remove them. Interceptors for logging, authentication or retries keep working. A refused server arrives as a `DioException` of type `badCertificate`; one TrustPin could not verify (configuration not available, timeout, setup missing) as `connectionError`. In both, `error` is a `TrustPinException`.
 
 **package:http**: replace the client with a pinned one and reuse it.
 
 ```dart
-final client = TrustPinHttpClient.create();
+final client = TrustPinHttpClient();   // TrustPinHttpClient.create() is the same
 ```
 
-**Other transports or a pre-flight check**:
+It does not wrap another `http.Client`. Pinning failures throw `TrustPinException`.
+
+**Not pinned**: `dart:io` `HttpClient`, `IOClient`, Dio's default adapter, WebSockets (`dart:io` `WebSocket`, `web_socket_channel`) and other `dart:io` sockets. Search the app for these and move its own backends onto a pinned client. The pinned clients use the system proxy, so a debugging proxy that intercepts TLS is refused (`PINS_MISMATCH` or `PLATFORM_TRUST_FAILED`). An `https` to `http` redirect is refused with `INSECURE_REDIRECT`. On Android, at most 128 requests can be in flight per engine: read or cancel every response.
+
+7.x code to replace: `TrustPinDioInterceptor` is removed (use `TrustPinDioAdapter`), `TrustPinHttpClient(http.Client())` no longer compiles, and `verify()` and `fetchCertificate()` are removed with no replacement.
+
+**Pre-flight check of a server**:
 
 ```dart
-await TrustPin.shared.validateConnection('api.example.com',
-    timeout: const Duration(seconds: 5));
+final outcome = await TrustPin.shared.validateConnection('api.example.com',
+    timeout: const Duration(seconds: 15));   // optional port:, default 443
 ```
 
-`fetchCertificate()` and `verify()` are deprecated. Use `validateConnection()`.
+Pass the host only, in ASCII form (an internationalized name in its `xn--` form), or an IP address. A URL, port, path or whitespace throws `INVALID_ARGUMENTS`. It returns a `TrustPinVerificationOutcome` and checks only the connection it makes; on Android it does not use the system proxy.
+
+**Hosts one label below a registered domain**: with `example.com` registered, `api.example.com` is checked against the pins of `example.com` in both modes, unless it is registered itself. Deeper hosts need their own entry.
 
 ## Logging and monitoring
 
@@ -121,21 +141,35 @@ await TrustPin.shared.validateConnection('api.example.com',
 await TrustPin.shared.setLogLevel(TrustPinLogLevel.debug);   // before setup
 ```
 
-`TrustPin.logs` streams SDK log events. `TrustPin.validationEvents` streams definitive verdicts (`PINS_MISMATCH`, `ALL_PINS_EXPIRED`, `DOMAIN_NOT_REGISTERED`) for reporting suspected interception. Both are observe-only.
+All streams are static and observe-only:
+
+- `TrustPin.logs` streams SDK log events.
+- `TrustPin.validationEvents` streams definitive failure verdicts (`PINS_MISMATCH`, `ALL_PINS_EXPIRED`, `DOMAIN_NOT_REGISTERED`, `PLATFORM_TRUST_FAILED`), with the presented certificate as PEM (`event.certificatePem`), for reporting suspected interception. Check `event.error?.code`: `PLATFORM_TRUST_FAILED` is not a pin verdict.
+- `TrustPin.verificationOutcomes` (8.0.0) streams one `TrustPinOutcomeEvent` (`instanceId`, `domain`, `outcome`) per verification, accepted or refused.
+
+## Pinning policies
+
+A domain on **Leaf or issuer** or **Leaf or root** needs nothing in Dart code beyond `trustpin_sdk` 8.0.0: the policy arrives with the downloaded configuration. It is applied on iOS and iPadOS 17.5 and later, macOS 27 and later, and Android 10 and later. Elsewhere, iPhone and iPad apps on a Mac included, only the leaf pins apply. Leaf pins are always checked first, and an embedded configuration never grants a CA approval.
+
+To see whether a policy covers the app's users, read `outcome.matchedPin` (`leafCertificate`, `leafKey`, `issuerKey`, `rootKey`, `noPin`) and `outcome.caCoverage` (`matched`, `notMatched`, `notConfigured`, `unsupported`, `expired`, `ineligibleOrigin`, `invalidPolicy`, `unavailable`) from `TrustPin.verificationOutcomes` or `validateConnection`. Only add this when the user asks for it.
 
 ## Errors
 
-All errors are `TrustPinException` with `code` and `message`, plus getters: `isDomainNotRegistered`, `isPinsMismatch`, `isAllPinsExpired`, `isInvalidServerCert`, `isInvalidProjectConfig`, `isAlreadyInitialized`, `isErrorFetchingPinningInfo`, `isConfigurationValidationFailed`, `isConfigIntegrityFailed`, `isFetchCertificateTimeout`. Android only: `isSetupInProgress`, `isLockTimeout`, `isSslContextSetupFailed`, `isUnsupportedDevice`.
+All errors are `TrustPinException` with `code` and `message`, plus getters: `isDomainNotRegistered`, `isPinsMismatch`, `isAllPinsExpired`, `isPlatformTrustFailed`, `isInvalidServerCert`, `isInvalidProjectConfig`, `isAlreadyInitialized`, `isErrorFetchingPinningInfo`, `isConfigurationValidationFailed`, `isConfigIntegrityFailed`, `isFetchCertificateTimeout`, and for the pinned clients `isHandshakeRejected` and `isInsecureRedirect`. Android only: `isSetupInProgress`, `isLockTimeout`, `isSslContextSetupFailed`, `isUnsupportedDevice`. `INVALID_ARGUMENTS` (from `validateConnection`) has no getter. Code that switches over codes needs the 8.0.0 additions (`PLATFORM_TRUST_FAILED`, `HANDSHAKE_REJECTED`, `INSECURE_REDIRECT`).
 
 ## Multiple projects
 
 ```dart
 final pin = TrustPin.instance('payments');
 await pin.setupWithNativeBundle(iosFileName: 'TrustPin-Payments.plist',
+    macosFileName: 'TrustPin-Payments.plist',
     androidFileName: 'trustpin-payments.json');
-dio.interceptors.add(TrustPinDioInterceptor(instance: pin, dio: dio));
+final client = TrustPinHttpClient(instance: pin);
+dio.httpClientAdapter = TrustPinDioAdapter(instance: pin);
 ```
+
+`TrustPin.instance('default')` and an empty id throw `ArgumentError`; use `TrustPin.shared` for the default instance.
 
 ## App attestation
 
-The companion package `trustpin_attest` (same version as `trustpin_sdk`) makes `TrustPinDioInterceptor` and `TrustPinHttpClient` add a `TrustPin-Attestation` token proving requests come from the genuine app on a genuine device. Add it only when the user asks for attestation, and follow the `trustpin-attestation` skill.
+The companion package `trustpin_attest` (same version as `trustpin_sdk`) makes `TrustPinHttpClient` and `TrustPinDioAdapter` add a `TrustPin-Attestation` token proving requests come from the genuine app on a genuine device. Add it only when the user asks for attestation, and follow the `trustpin-attestation` skill.

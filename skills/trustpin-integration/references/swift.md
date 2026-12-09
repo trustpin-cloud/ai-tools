@@ -4,15 +4,17 @@ Source: https://docs.trustpin.cloud/sdk/swift. API reference: https://trustpin-c
 
 ## Requirements
 
-iOS 15+, macOS 13+, Mac Catalyst 15+ (also watchOS 9+, tvOS 15+, visionOS 2+). Swift 6.1+, Xcode 16.3+. async/await is required. The Alamofire adapter needs Alamofire 5.10 or later.
+iOS 15+, macOS 13+, Mac Catalyst 15+ (also watchOS 9+, tvOS 15+, visionOS 2+). Xcode 26.3+ (Swift 6.2.4+). async/await is required. The Alamofire adapter needs Alamofire 5.10 or later.
+
+On macOS, including Mac Catalyst apps and iPhone or iPad apps running on a Mac, the app must be signed with the application-identifier entitlement of its own App ID. Without it, setup fails with `configIntegrityFailed`. An app with a legacy App ID prefix lists `$(AppIdentifierPrefix)$(PRODUCT_BUNDLE_IDENTIFIER)` first. Developer ID apps can have the entitlement through a provisioning profile.
 
 ## Install
 
-Swift Package Manager (preferred): `https://github.com/trustpin-cloud/swift.sdk`, version 7.1.0, Up to Next Major.
+Swift Package Manager only: `https://github.com/trustpin-cloud/swift.sdk`, version 8.0.0, Up to Next Major. 7.1.0 was the last version on CocoaPods. If the project still has `pod 'TrustPinKit'` (or `TrustPinAttestKit`) in its `Podfile`, remove the pods and add the package instead.
 
 ```swift
 dependencies: [
-    .package(url: "https://github.com/trustpin-cloud/swift.sdk", from: "7.1.0")
+    .package(url: "https://github.com/trustpin-cloud/swift.sdk", from: "8.0.0")
 ],
 targets: [
     .target(name: "YourApp", dependencies: [
@@ -23,9 +25,9 @@ targets: [
 ]
 ```
 
-CocoaPods: `pod 'TrustPinKit', '~> 7.1'`, then `pod install`. The Alamofire adapter is SPM only.
-
 For an Xcode project without a `Package.swift`, you usually cannot add the package reliably by editing `project.pbxproj`. Ask the user to add it through File, Add Package Dependencies, and continue with the code.
+
+Upgrading from 7.x: 8.0.0 is a major release. Read "Migrating to 8.0.0" (https://docs.trustpin.cloud/sdk/swift#migrating-to-800) and apply every item that touches the app.
 
 ## Config file
 
@@ -48,7 +50,7 @@ Create `TrustPin-Info.plist` and make sure it is a member of the app target (Cop
 </plist>
 ```
 
-Optional keys: `Mode` (`strict` default, or `permissive`, lowercase), `ConfigurationURL` (HTTPS), `EmbeddedConfigurationFile` (RASP-protected apps only).
+Optional keys: `Mode` (`strict` default, or `permissive`, lowercase), `ConfigurationURL` (HTTPS, public host; it must serve the exact signed file), `EmbeddedConfigurationFile` (RASP-protected apps only; from 8.0.0 it must be a copy of a configuration published for the project).
 
 Per-environment files: `TrustPinConfiguration.fromPlist(fileName: "TrustPin-Info-Debug.plist")`.
 
@@ -81,6 +83,7 @@ Pick the row that matches what the app already does.
 | Alamofire | Adapter |
 | Third-party libraries that own their sessions | System-wide `URLProtocol` |
 | `URLSession.shared` | It cannot take a delegate. Either replace it with a session you create (preferred, pins only what you choose), or use the system-wide protocol, which also covers `URLSession.shared` |
+| WebSockets (`URLSessionWebSocketTask`) | Delegate or Alamofire adapter. The system-wide protocol does not cover WebSockets |
 
 **URLSession delegate**
 
@@ -94,6 +97,8 @@ let session = URLSession(
 
 If the session already has a delegate, keep it: `TrustPin.makeURLSessionDelegate(forwardingTo: existingDelegate)`. Pinning answers the server-trust challenge and every other callback reaches the existing delegate unchanged.
 
+A delegate set on an individual task (`URLSessionTask.delegate`, or the `delegate:` argument of `data(for:delegate:)` and similar) that implements `urlSession(_:task:didReceive:completionHandler:)` receives authentication challenges first. A connection whose server-trust challenge it answers is not pinned. Do not answer authentication challenges in a task delegate; where one must, verify server-trust challenges there with `verify(domain:serverTrust:)` (below).
+
 **Alamofire**
 
 ```swift
@@ -106,7 +111,7 @@ let session = Session(serverTrustManager: ServerTrustManager(evaluators: [
 ]))
 ```
 
-List every pinned host as an evaluator key. The evaluator blocks Alamofire's delegate queue while it verifies, so call `try await TrustPin.awaitConfiguration()` once at startup to keep the first handshake fast.
+List every pinned host as an evaluator key. Named instance and per-evaluation timeout: `TrustPinServerTrustEvaluating(instance: try TrustPin.instance(id: "payments"), timeout: 15)`. The evaluator blocks Alamofire's delegate queue while it verifies, so call `try await TrustPin.awaitConfiguration()` once at startup to keep the first handshake fast.
 
 **System-wide**
 
@@ -114,9 +119,17 @@ List every pinned host as an evaluator key. The evaluator blocks Alamofire's del
 try await TrustPin.setup(config, autoRegisterURLProtocol: true)
 ```
 
-This covers every `URLSession` in the app, including `URLSession.shared` and sessions owned by third-party libraries. Include their hosts in the host inventory. Plain `http://` requests perform no TLS handshake and are never pin-validated, so keep App Transport Security on.
+This covers HTTPS data, upload and download tasks of every `URLSession` in the app, including `URLSession.shared` and sessions owned by third-party libraries. It does not cover WebSocket tasks. Include those libraries' hosts in the host inventory. Plain `http://` requests perform no TLS handshake and are never pin-validated, so keep App Transport Security on.
 
-**One-off checks**: `try await TrustPin.verify(domain: "api.example.com", certificate: pem)`.
+**Manual verification** (every method returns a `TrustPinVerificationOutcome`, which may be ignored; `timeout` is in seconds, default 30, clamped to 10 to 120):
+
+- From your own server-trust challenge handler: `try await TrustPin.verify(domain: host, serverTrust: trust)`, then answer with `URLCredential(trust: trust)` only when it returns; cancel the challenge if it throws.
+- A certificate chain you hold, leaf first: `try await TrustPin.validateCertificateChain(domain: "api.example.com", certificateChain: pemBundle)`. Offline, and it does not authenticate a live connection.
+- A server, by connecting to it: `try await TrustPin.validateConnection(host: "api.example.com")` (optional `port:`, `timeout:`). Validates only the connection it makes. Offered on iOS, iPadOS, macOS and Mac Catalyst, not on tvOS, watchOS or native visionOS.
+
+Pass a bare hostname in ASCII form (an internationalized name in its `xn--` form) or an IP address. A URL, port, path or user information throws `invalidServerCert`. The 7.x `verify(domain:certificate:)` and `fetchCertificate(host:port:)` are removed; do not write them.
+
+**Hosts one label below a registered domain**: with `example.com` registered, `api.example.com` is checked against the pins of `example.com` in both modes, whatever certificate it serves, unless it is registered itself. Deeper hosts need their own entry.
 
 ## Logging and monitoring
 
@@ -124,11 +137,25 @@ This covers every `URLSession` in the app, including `URLSession.shared` and ses
 TrustPin.set(logLevel: .debug)   // before setup; .none, .error, .info, .debug
 ```
 
-To report suspected interception, implement `TrustPinValidationListener` (`onValidationFailure(instanceId: String, domain: String, error: TrustPinErrors, presentedCertificate: Data)`) and install it with `TrustPin.setValidationListener(_:)`. It fires only for definitive verdicts and cannot change the outcome.
+`TrustPin.setLogSink(...)` (for example `TrustPinClosureLogSink { level, instanceId, message in ... }`) routes SDK log output to your own logger.
+
+To report suspected interception, implement `TrustPinValidationListener` and install it with `TrustPin.setValidationListener(_:)`:
+
+- `onValidationFailure(instanceId:domain:error:presentedCertificate:)` fires for definitive verdicts: `pinsMismatch`, `allPinsExpired`, `domainNotRegistered`, and `platformTrustFailed` (the server is not trusted by the system or not valid for the host; not a pin verdict). Check `error` before treating a report as a pin mismatch.
+- `onValidationSuccess(instanceId:domain:)` is optional.
+- `onValidationOutcome(instanceId:domain:outcome:)` (8.0.0) is optional and called after every verification, accepted or refused, with the `TrustPinVerificationOutcome`.
+
+All of them are observe-only and cannot change the outcome. `TrustPin.addConfigurationChangeListener(_:)` reports changes of the configuration in use (call `cancel()` on the returned registration); use it to close idle connections to the listed domains.
+
+## Pinning policies
+
+A domain on **Leaf or issuer** or **Leaf or root** needs nothing in app code beyond SDK 8.0.0: the policy arrives with the downloaded configuration. It is applied on iOS and iPadOS 17.5 and later (iPhone and iPad apps on Apple Vision Pro included) and in native macOS apps on macOS 27 and later. On earlier versions, Mac Catalyst, iPhone and iPad apps on a Mac, tvOS, watchOS and native visionOS, only the leaf pins of the domain apply. Leaf pins are always checked first, and an embedded configuration never grants a CA approval.
+
+To see whether a policy covers the app's users, read `outcome.matchedPin` (`.leafCertificate`, `.leafKey`, `.issuerKey`, `.rootKey`, `.noPin`) and `outcome.caCoverage` (`.matched`, `.notMatched`, `.notConfigured`, `.unsupported`, `.expired`, `.ineligibleOrigin`, `.invalidPolicy`, `.unavailable`) in `onValidationOutcome` or from a manual method. Only add this when the user asks for it, and keep the listener fast.
 
 ## Errors
 
-Cases of `TrustPinErrors`: `invalidProjectConfig`, `errorFetchingPinningInfo`, `configurationValidationFailed`, `domainNotRegistered`, `pinsMismatch`, `allPinsExpired`, `invalidServerCert`, `alreadyInitialized`, `timeout`, `configIntegrityFailed`.
+Cases of `TrustPinErrors`: `invalidProjectConfig`, `errorFetchingPinningInfo`, `configurationValidationFailed`, `domainNotRegistered`, `pinsMismatch`, `allPinsExpired`, `invalidServerCert`, `platformTrustFailed` (new in 8.0.0), `alreadyInitialized`, `timeout`, `configIntegrityFailed`. The enum may gain cases: keep an `@unknown default` branch in a `switch`.
 
 ## App attestation
 
@@ -136,4 +163,4 @@ The same package vends `TrustPinAttestKit`, which adds a `TrustPin-Attestation` 
 
 ## Multiple projects
 
-`let api = try TrustPin.instance(id: "payments")`, then `try await api.setup(config)` with its own plist. The id must be non-empty and not `"default"`.
+`let api = try TrustPin.instance(id: "payments")`, then `try await api.setup(config)` with its own plist. The id must be non-empty, not `"default"`, and match `^[a-zA-Z0-9._-]+$`.
