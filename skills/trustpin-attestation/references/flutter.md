@@ -1,22 +1,22 @@
 # Flutter (trustpin_attest)
 
-Source: https://docs.trustpin.cloud/sdk/flutter-attestation. Package: https://pub.dev/packages/trustpin_attest
+Source: https://docs.trustpin.cloud/attestation/sdk/flutter. Package: https://pub.dev/packages/trustpin_attest
 
 ## Requirements
 
-Flutter 3.44.0+ (iOS and macOS through Swift Package Manager only). iOS 15+, macOS 13+, Android API 25+, Kotlin 2.3.0+. `trustpin_sdk` set up in the app at the same version as `trustpin_attest` (7.1.1 or later). The App Attest capability on the Runner targets for iOS and macOS. The package wraps the native modules, so their device requirements apply (`references/swift.md`, `references/kotlin.md`).
+Flutter 3.44.0+ (iOS and macOS through Swift Package Manager only). iOS 15+, macOS 13+, Android API 25+, Kotlin Gradle plugin 2.2.0+. `trustpin_sdk` set up in the app at the same version as `trustpin_attest`, 8.0.0 (`trustpin_attest` 8.0.0 accepts only `trustpin_sdk` 8.0.x). Upgrading from 7.x: follow https://docs.trustpin.cloud/sdk/dart#migrating-to-800 first; going back to 7.x is not supported. The App Attest capability on the Runner targets for iOS and macOS. The package wraps the native modules, so their device requirements apply (`references/swift.md`, `references/kotlin.md`).
 
 ## Install
 
 ```yaml
 dependencies:
-  trustpin_sdk: ^7.1.1
-  trustpin_attest: ^7.1.1
+  trustpin_sdk: ^8.0.0
+  trustpin_attest: ^8.0.0
 ```
 
 ## Configure
 
-The native config files pinning already reads get the attestation keys: `AttestVerifierURL` and `AttestedHosts` in `ios/Runner/TrustPin-Info.plist` and `macos/Runner/TrustPin-Info.plist`; `attest_verifier_url`, `attested_hosts` (and `google_cloud_project_number` only for Play Integrity) in `android/app/src/main/assets/trustpin.json`. Same formats as `references/swift.md` and `references/kotlin.md`.
+The native config files pinning already reads get the attestation keys: `AttestVerifierURL` and `AttestedHosts` in `ios/Runner/TrustPin-Info.plist` and `macos/Runner/TrustPin-Info.plist`; `attest_verifier_url`, `attested_hosts` (and `google_cloud_project_number` only for Play Integrity) in `android/app/src/main/assets/trustpin.json`. Same formats as `references/swift.md` and `references/kotlin.md`: hosts in ASCII form (`xn--` for an internationalized name), or setup fails with `INVALID_CONFIGURATION`.
 
 ## Set up
 
@@ -31,11 +31,13 @@ Future<void> main() async {
   try {
     await TrustPin.shared.setupWithNativeBundle();
     await TrustPin.shared.awaitConfiguration();
+  } on TrustPinException catch (e) {
+    // Pinning setup failed. Log it; do not fall back to an unpinned client.
+  }
+  try {
     await TrustPinAttest.shared.setupWithNativeBundle();
     await TrustPinAttest.shared.bindToHeader('Authorization');
     await TrustPinAttest.shared.prefetch();
-  } on TrustPinException catch (e) {
-    // Pinning setup failed. Log it; do not fall back to an unpinned client.
   } on TrustPinAttestException catch (e) {
     // Attestation setup failed. Log it; requests go out without the header.
   }
@@ -43,15 +45,18 @@ Future<void> main() async {
 }
 ```
 
-`prefetch()` never throws. A second setup throws `ALREADY_INITIALIZED` (watch for hot restart). Named instances: `TrustPinAttest.instance('id')` pairs with `TrustPin.instance('id')`.
+`prefetch()` never throws. A second setup throws `ALREADY_INITIALIZED` (expected after a hot restart, which keeps the native setup). Named instances: `TrustPinAttest.instance('id')` pairs with `TrustPin.instance('id')`; pass that pinning instance to the HTTP integrations with `instance:`.
 
 ## Send the header
 
+From 8.0.0 `trustpin_sdk`'s pinned clients add the header inside the platform's HTTP client, so it does not appear in the request headers the Dart code sees: check it on the server or with debug logging.
+
 | App uses | The header |
 |---|---|
-| Dio with `TrustPinDioInterceptor` | Added automatically. Construct it as `TrustPinDioInterceptor(dio: dio)` so it follows redirects of attested requests itself; without `dio`, an attested request's redirect reaches the app |
-| `package:http` with `TrustPinHttpClient` | Added automatically, redirects followed with the right header per hop |
-| Another client | `await TrustPin.shared.attestationHeaders(uri, headers: {...})`, and `redirectedRequestHeaders(...)` for each redirect hop the client follows |
+| Dio with `dio.httpClientAdapter = TrustPinDioAdapter()` | Added automatically; each redirect hop is pinned and gets the header for its own URL |
+| Dio with `TrustPinDioInterceptor` (7.x) | Removed in 8.0.0: take it out of `dio.interceptors` and set `dio.httpClientAdapter = TrustPinDioAdapter()` |
+| `package:http` with `TrustPinHttpClient` | Added automatically; each redirect hop is pinned and gets the header for its own URL |
+| Another client | `await TrustPin.shared.attestationHeaders(url, headers: {...})`, and `TrustPin.shared.redirectedRequestHeaders(newUrl, headers: ...)` for each redirect hop the client follows. TrustPin does not pin such clients |
 | gRPC, WebSockets | `await TrustPinAttest.shared.getToken()`, sent in `TrustPinAttest.headerName` |
 
 ## Sensitive operations

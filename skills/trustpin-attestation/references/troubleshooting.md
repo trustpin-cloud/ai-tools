@@ -6,14 +6,15 @@ Start every diagnosis the same way: set the attestation log level to debug, repr
 
 ## The request has no header
 
-- The host is not in the attested hosts, or the URL is `http://`.
+- The host is not in the attested hosts, or the URL is `http://`. From 8.0.0 a request whose host is written in Unicode is not attested.
+- Flutter 8.0.0: the pinned clients add the header inside the platform's HTTP client, so the Dart code never sees it. Check on the server or with debug logging before concluding it is missing.
 - The client is not one the SDK serves automatically (see the platform reference), so nothing adds the header.
 - No token yet: the first attestation is still running, a wait after a failure is in progress, or the state is failed. Check the state.
 - React Native: the native start call (`TrustPinReactNativeAttest.start`) or the Expo plugin is missing, so every call rejects with `NOT_SET_UP`.
 
 ## Setup
 
-**`INVALID_CONFIGURATION`**: a key is missing or invalid (`AttestVerifierURL` / `attest_verifier_url`, `AttestedHosts` / `attested_hosts`), the verifier URL is not HTTPS on a host name, or a host is an IP address. Also when a second setup starts while the first is running.
+**`INVALID_CONFIGURATION`**: a key is missing or invalid (`AttestVerifierURL` / `attest_verifier_url`, `AttestedHosts` / `attested_hosts`), the verifier URL is not HTTPS on a host name, or a host is an IP address. After upgrading to 8.0.0: a host written in Unicode; write it in its `xn--` form. Also when a second setup starts while the first is running.
 
 **`ALREADY_INITIALIZED`**: setup ran twice for one instance (hot restart, tests, two call sites).
 
@@ -21,7 +22,7 @@ Start every diagnosis the same way: set the attestation log level to debug, repr
 
 **`VERIFIER_UNAVAILABLE`** every time: the verifier's host is not a registered domain of the TrustPin project (strict pinning refuses it), the verifier is down, or the URL is wrong. Register the domain and publish the pin configuration; never switch pinning to permissive.
 
-**`VERIFIER_INCOMPATIBLE`**: the verifier is older than contract version 2. Upgrade it to 1.0.0 or later. The app needs no change.
+**`VERIFIER_INCOMPATIBLE`**: the verifier is older than contract version 2, which every 7.1.x and 8.0.0 SDK needs. Upgrade it to 1.0.0 or later. The app needs no change.
 
 **`ATTESTATION_FAILED`** with `reasons`:
 

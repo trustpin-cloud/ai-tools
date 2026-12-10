@@ -4,20 +4,24 @@ Source: https://docs.trustpin.cloud/sdk/kotlin. API reference (the most current 
 
 ## Requirements
 
-Android API 25+, Kotlin 2.3.0+, Java 11+. The Maven Central artifact is an Android AAR. For server-side JVM, desktop, or Compose Multiplatform targets, the user must request the JVM JAR from contact@trustpin.cloud. Do not try to use the AAR there.
+Android API 25+, Kotlin 2.2.0+, Java 11+. The Maven Central artifact is an Android AAR. For server-side JVM, desktop, or Compose Multiplatform targets, the user must request the JVM JAR from support@trustpin.cloud. Do not try to use the AAR there.
+
+Release builds run only on stock production devices; elsewhere the SDK fails with `UnsupportedDevice`. Use debug builds on emulators and in CI. To support release builds on community or custom OS images, the documentation describes a manifest opt-out (`cloud.trustpin.android.allowNonOemImages`); it is an availability trade-off, so add it only when the user asks.
 
 ## Install
 
 ```kotlin
 dependencies {
-    implementation("cloud.trustpin:kotlin-sdk:7.1.1")
-    // Optional adapters. Add the one matching the app's client:
-    implementation("cloud.trustpin:trustpin-okhttp:7.1.1")  // OkHttp, Retrofit
-    implementation("cloud.trustpin:trustpin-ktor:7.1.1")    // Ktor with the OkHttp engine
+    implementation("cloud.trustpin:kotlin-sdk:8.0.0")
+    // Adapters. Add the one matching the app's client:
+    implementation("cloud.trustpin:trustpin-okhttp:8.0.0")  // OkHttp, Retrofit
+    implementation("cloud.trustpin:trustpin-ktor:8.0.0")    // Ktor with the OkHttp engine (includes trustpin-okhttp)
 }
 ```
 
-Follow the project's existing convention (version catalog, Groovy DSL). Adapters are versioned in lockstep with the SDK and do not pull in the SDK or the HTTP client transitively. Verified with OkHttp 4.12. The documentation states OkHttp 4.x.
+Follow the project's existing convention (version catalog, Groovy DSL). The SDK and adapters are versioned in lockstep: keep them on the same 8.0.x version. The adapters do not pull in the SDK or the HTTP client; the app supplies both. The OkHttp adapter is built against OkHttp 4.12.
+
+Upgrading from 7.x: 8.0.0 is a major release. Read "Migrating to 8.0.0" (https://docs.trustpin.cloud/sdk/kotlin#migrating-to-800) and apply every item that touches the app. Going back to 7.x is not supported.
 
 ## Config file
 
@@ -32,7 +36,7 @@ Follow the project's existing convention (version catalog, Groovy DSL). Adapters
 }
 ```
 
-Optional keys: `mode` (`strict` default, or `permissive`), `configuration_url` (HTTPS), `embedded_configuration_asset` (RASP-protected apps only).
+Optional keys: `mode` (`strict` default, or `permissive`), `configuration_url` (HTTPS, public host), `embedded_configuration_asset` (RASP-protected apps only; from 8.0.0 it must be a copy of a configuration published for the project).
 
 Per build variant: place another file at `src/debug/assets/trustpin.json` or `src/<flavor>/assets/trustpin.json`. Standard source-set merging applies.
 
@@ -43,6 +47,7 @@ In the `Application` class. If the app has none, create one and register it with
 ```kotlin
 import cloud.trustpin.kotlin.sdk.TrustPin
 import cloud.trustpin.kotlin.sdk.TrustPinConfiguration
+import cloud.trustpin.kotlin.sdk.TrustPinError
 import cloud.trustpin.kotlin.sdk.fromAssets   // extension function: this import is required
 
 class MyApplication : Application() {
@@ -52,8 +57,8 @@ class MyApplication : Application() {
             try {
                 val config = TrustPinConfiguration.fromAssets(this@MyApplication)
                 TrustPin.setup(config)
-                TrustPin.awaitConfiguration()   // fail-closed gate, has a default timeout
-            } catch (e: Exception) {
+                TrustPin.awaitConfiguration()   // fail-closed gate, default timeout 30 s
+            } catch (e: TrustPinError) {
                 // Log it. Do not block launch and do not fall back to an unpinned client.
             }
         }
@@ -63,14 +68,16 @@ class MyApplication : Application() {
 
 Two Android-specific rules:
 
-- Always build the configuration with `fromAssets(context)` (or `TrustPinConfiguration(orgId, projectId, publicKey).withAndroidStorage(context)` for a programmatic one). Using the plain constructor on Android still works, but the API reference says it degrades the security profile of the instance and the SDK logs an info message about it.
-- A configuration built this way is single-use. Pass it to exactly one `setup` call. Reusing it for a second instance silently downgrades that instance. For a second named instance, call `fromAssets(context)` again.
+- Always build the configuration with `fromAssets(context)` (or `TrustPinConfiguration(orgId, projectId, publicKey).withAndroidStorage(context)` for a programmatic one, with `import cloud.trustpin.kotlin.sdk.withAndroidStorage`). The plain constructor on Android still works, but the instance loses persistent storage, and issuer and root pinning policies are applied only when the SDK is set up with a `Context`.
+- A configuration built this way is single-use. Pass it to exactly one `setup` call. Reusing it for a second instance silently downgrades that instance. For a second named instance, build a new one.
 
 Call `awaitConfiguration()` after setup and before constructing any HTTP client that depends on pinning. For synchronous call sites use `TrustPin.awaitConfigurationBlocking()`. `TrustPin.isConfigurationLoaded` (a property, not a function) is a non-throwing status read. If the app builds its client through dependency injection at startup, make sure the client is created after setup, for example lazily.
 
 ## Wire the HTTP client
 
-**OkHttp (recommended), with the adapter**
+TrustPin supports three clients: OkHttp through `trustpin-okhttp`, Ktor with its OkHttp engine through `trustpin-ktor`, and `HttpsURLConnection` with the SDK's socket factory. Plain `http://` URLs are never pin-validated.
+
+**OkHttp, with the adapter (required for OkHttp)**
 
 ```kotlin
 import cloud.trustpin.kotlin.sdk.okhttp.trustPin
@@ -82,16 +89,7 @@ val client = OkHttpClient.Builder()
 
 Java: `TrustPinOkHttp.trustPin(new OkHttpClient.Builder()).build();`
 
-**OkHttp without the adapter**
-
-```kotlin
-val tls = TrustPin.makeTlsPair()
-val client = OkHttpClient.Builder()
-    .sslSocketFactory(tls.sslSocketFactory, tls.trustManager)
-    .build()
-```
-
-Take both values from the same `makeTlsPair()` call so the factory and trust manager belong to the same TrustPin instance. `makeSSLSocketFactory()` and `makeTrustManager()` also exist, but calling them separately gives you two objects with no guarantee they are matched. If you meet `TrustPinSSLSocketFactory.create()` from a `cloud.trustpin.kotlin.sdk.ssl` package in older material, it is not part of the public API of the Android artifact and does not compile. Use `makeTlsPair()` or the adapter.
+From 8.0.0, an OkHttp client configured any other way is not supported. Do not give an OkHttp builder `sslSocketFactory(...)` from `makeTlsPair()` or `makeSSLSocketFactory()` by hand; replace such code with `trustPin()`. Set the app's own hostname verifier and connection pool, if any, before `trustPin()`, and never call `sslSocketFactory(...)` or `hostnameVerifier(...)` after it. If you meet `TrustPinSSLSocketFactory.create()` from a `cloud.trustpin.kotlin.sdk.ssl` package in older material, it is not public API and does not compile.
 
 **Retrofit**: pass the pinned `OkHttpClient` to `Retrofit.Builder().client(...)`. Find the existing client and add pinning to it. Do not create a second one.
 
@@ -101,23 +99,31 @@ Take both values from the same `makeTlsPair()` call so the factory and trust man
 import cloud.trustpin.kotlin.sdk.ktor.trustPin
 
 val ktorClient = HttpClient(OkHttp) {
-    engine { trustPin() }
+    engine { trustPin() }            // or trustPin(TrustPin.instance("payments"))
 }
 ```
 
-A Ktor `preconfigured` OkHttpClient bypasses engine configuration. In that case pin the OkHttpClient itself with the OkHttp adapter.
-
-**Custom transports**: `TrustPin.verify("api.example.com", x509Certificate)` (suspending).
+With a Ktor `preconfigured` OkHttpClient, call `trustPin()` in the same `engine { }` block. Do not pin a client used by Ktor with the OkHttp adapter as well.
 
 **HttpsURLConnection**
 
 ```kotlin
-HttpsURLConnection.setDefaultSSLSocketFactory(TrustPin.makeSSLSocketFactory())
+val connection = URL("https://api.example.com").openConnection() as HttpsURLConnection
+connection.sslSocketFactory = TrustPin.makeSSLSocketFactory()
 ```
 
-This sets the process-wide default, so it affects every `HttpsURLConnection` in the app, including ones opened by libraries. Include their hosts in the host inventory. Call it after `awaitConfiguration()`.
+`HttpsURLConnection.setDefaultSSLSocketFactory(TrustPin.makeSSLSocketFactory())` instead sets the process-wide default, so it affects every `HttpsURLConnection` in the app, including ones opened by libraries. Include their hosts in the host inventory, and call it after `awaitConfiguration()`. `makeTrustManager()` is supported only together with a socket factory from the SDK; never place it in a TLS context of your own.
+
+**Manual checks** (each returns a `TrustPinVerificationOutcome`; `timeout` in milliseconds, default 30 000, clamped to 10 000 to 120 000):
+
+- A certificate chain you hold, leaf first: `TrustPin.validateCertificateChain("api.example.com", chain)` (a `List<X509Certificate>` or a PEM bundle; `validateCertificateChainBlocking` for Java). Offline, and it does not authenticate a live connection.
+- A server, by connecting to it: `TrustPin.validateConnection("api.example.com")` (port 443 by default; `validateConnectionBlocking` must not run on the main thread). It connects directly, without the system proxy, and validates only the connection it makes.
+
+Pass a bare hostname in ASCII form (an internationalized name in its `xn--` form) or an IP address; anything else throws `InvalidServerCert`. The 7.x `verify(...)` and `fetchCertificate(...)` are removed; do not write them.
 
 **Anything else** (Volley with a custom stack, Cronet, WebView): there is no documented path. Tell the user, and do not improvise a trust manager.
+
+**Hosts one label below a registered domain**: with `example.com` registered, `cdn.example.com` is checked against the pins of `example.com` in both modes, whatever certificate it serves, unless it is registered itself. Deeper hosts need their own entry.
 
 ## Logging and monitoring
 
@@ -125,17 +131,31 @@ This sets the process-wide default, so it affects every `HttpsURLConnection` in 
 TrustPin.setLogLevel(TrustPinLogLevel.DEBUG)   // before setup; NONE, ERROR, INFO, DEBUG
 ```
 
-To report suspected interception, install a `TrustPinValidationListener` with `TrustPin.setValidationListener(...)`. It observes outcomes across all TrustPin instances, fires only for definitive verdicts, and cannot change the outcome. `TrustPin.setLogSink(sink)` routes SDK log output to your own logger instead of logcat.
+`TrustPin.setLogSink { level, instanceId, message -> ... }` routes SDK log output to your own logger instead of logcat.
+
+To report suspected interception, install a `TrustPinValidationListener` with `TrustPin.setValidationListener(...)`. It observes all TrustPin instances and cannot change the outcome:
+
+- `onValidationFailure(instanceId, domain, error, presentedCertificate)` fires for definitive verdicts: `PinsMismatch`, `AllPinsExpired`, `DomainNotRegistered`, and `PlatformTrustFailed` (not trusted by the system or not valid for the host; not a pin verdict). Check `error` before treating a report as a pin mismatch.
+- `onValidationSuccess(instanceId, domain)` is optional.
+- `onValidationOutcome(instanceId, domain, outcome)` (8.0.0) is optional and called for every verification verdict with the `TrustPinVerificationOutcome`.
+
+`TrustPin.addConfigurationChangeListener { change -> ... }` reports changes of the configuration in use (`close()` the returned registration to remove it).
+
+## Pinning policies
+
+A domain on **Leaf or issuer** or **Leaf or root** needs nothing in app code beyond SDK 8.0.0 set up with a `Context` (`fromAssets` or `withAndroidStorage`): the policy arrives with the downloaded configuration. It is applied on Android 10 (API 29) and later. On Android 9 and earlier, and on the JVM build, only the leaf pins of the domain apply. Leaf pins are always checked first, and an embedded configuration never grants a CA approval.
+
+To see whether a policy covers the app's users, read `outcome.matchedPin` (`LEAF_CERTIFICATE`, `LEAF_KEY`, `ISSUER_KEY`, `ROOT_KEY`, `NO_PIN`) and `outcome.caCoverage` (`MATCHED`, `NOT_MATCHED`, `NOT_CONFIGURED`, `UNSUPPORTED`, `EXPIRED`, `INELIGIBLE_ORIGIN`, `INVALID_POLICY`, `UNAVAILABLE`) in `onValidationOutcome` or from a manual check. `UNSUPPORTED` on Android 10+ usually means setup without a `Context`. Only add this when the user asks for it, and keep the listener fast.
 
 ## Errors
 
-`TrustPinError` is a sealed class: `DomainNotRegistered`, `PinsMismatch`, `AllPinsExpired`, `InvalidServerCert`, `InvalidProjectConfig`, `ErrorFetchingPinningInfo`, `ConfigurationValidationFailed`, `ConfigIntegrityError`, `NotInitialized`, `AlreadyInitialized`, `SetupInProgress`, `LockTimeout`, `Timeout`, `SSLContextSetupFailed`, `UnsupportedDevice`.
+`TrustPinError` is a sealed class: `DomainNotRegistered`, `PinsMismatch`, `AllPinsExpired`, `PlatformTrustFailed` (new in 8.0.0), `InvalidServerCert`, `InvalidProjectConfig`, `ErrorFetchingPinningInfo`, `ConfigurationValidationFailed`, `ConfigIntegrityError`, `NotInitialized`, `AlreadyInitialized`, `SetupInProgress`, `LockTimeout`, `Timeout`, `SSLContextSetupFailed`, `UnsupportedDevice`. Exhaustive `when` expressions need a `PlatformTrustFailed` branch.
 
 `NotInitialized` usually means a client was built before setup finished. Guard with `awaitConfiguration()`.
 
 ## App attestation
 
-The optional `cloud.trustpin:kotlin-attest` artifact adds a `TrustPin-Attestation` token proving requests come from the genuine app on a genuine device. The OkHttp and Ktor adapters already carry it once attestation is set up. Add it only when the user asks for attestation, and follow the `trustpin-attestation` skill.
+The optional `cloud.trustpin:kotlin-attest` artifact (same version as the SDK) adds a `TrustPin-Attestation` token proving requests come from the genuine app on a genuine device. The OkHttp and Ktor adapters already carry it once attestation is set up. Add it only when the user asks for attestation, and follow the `trustpin-attestation` skill.
 
 ## Release builds
 

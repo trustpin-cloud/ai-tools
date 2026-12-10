@@ -194,14 +194,14 @@ cp -r ai-tools/skills/trustpin-integration ai-tools/skills/trustpin-attestation 
 </tbody></table></div>
 <div class="note"><strong>Expo Go cannot run pinning</strong> because it is native code. Use a development build.</div>
 <p>If your project is below a minimum, the agent stops and tells you what would need to be raised. It does not upgrade your toolchain as a side effect.</p>
-<p>Out of scope for the skill: the REST API, self-hosted configuration URLs, FIDO-protected keys, and server-side JVM use. See <a href="https://docs.trustpin.cloud">docs.trustpin.cloud</a> or contact support.</p>
+<p>Out of scope for the skill: the REST API, self-hosted configuration URLs, and server-side JVM use. See <a href="https://docs.trustpin.cloud">docs.trustpin.cloud</a> or contact support.</p>
 </section>
 
 <section id="safety">
 <h2>What the skill will and will not do</h2>
 <div class="cards">
   <div class="card"><h3>Secrets</h3><p>It never asks you to paste your API token, master password, or a private key, and never writes them to a file in your repository.</p></div>
-  <div class="card"><h3>Publishing</h3><p>Publishing a configuration makes it live for every installed app. The agent never runs <code>trustpin-cli projects sign</code> without your explicit go-ahead, and offers <code>--dry-run</code> first.</p></div>
+  <div class="card"><h3>Publishing</h3><p>Publishing a configuration makes it live for every installed app. The agent never runs <code>trustpin-cli projects sign</code> without your explicit go-ahead, and offers <code>--dry-run</code> first. Choosing a domain's pinning policy and approving a certificate authority stay with you, in the TrustPin console.</p></div>
   <div class="card"><h3>Pinning stays on</h3><p>It keeps <code>strict</code> mode for anything that ships, never falls back to an unpinned client when setup fails, and never fixes a pinning error by weakening pinning.</p></div>
   <div class="card"><h3>No hidden behavior</h3><p>The skill is instructions and reference text. It adds no MCP server, no hooks, and no background process.</p></div>
 </div>
@@ -212,8 +212,8 @@ cp -r ai-tools/skills/trustpin-integration ai-tools/skills/trustpin-attestation 
 <section id="rotation">
 <h2>Pin rotation and the CLI</h2>
 <p>For rotation and CI the agent uses the TrustPin CLI. Install it with Homebrew:</p>
-<div class="codeblock"><pre><code>brew tap trustpin-cloud/trustpin-cli
-brew trust trustpin-cloud/trustpin-cli   # one-time, required on Homebrew 6.0+
+<div class="codeblock"><pre><code>brew tap trustpin-cloud/trustpin
+brew trust trustpin-cloud/trustpin   # one-time, required on Homebrew 6.0+
 brew install trustpin-cli</code></pre></div>
 <p>Authenticate with a personal access token you create at <a href="https://app.trustpin.cloud/account/access-tokens">app.trustpin.cloud</a>, by running <code>trustpin-cli configure</code> yourself and entering it at the prompt. For CI, supply it from your CI secret store as described in the <a href="https://docs.trustpin.cloud/cli/devops-guide">DevOps guide</a>. The agent never asks for the token, the master password, or a private key.</p>
 <p>The safe rotation order is: publish the new pin first, deploy the new certificate second. Keep the old and new pins active together during the overlap, and add the new pin well before the old certificate is replaced, because an app picks up a new configuration only when it is next opened. Many certificate providers generate a new key pair at renewal, which changes the SPKI pin.</p>
@@ -233,12 +233,12 @@ claude plugin marketplace remove trustpin</code></pre></div>
 <div class="tablewrap"><table>
 <thead><tr><th>Component</th><th>Version</th></tr></thead>
 <tbody>
-<tr><td>TrustPinKit and TrustPinAttestKit (Swift)</td><td>7.1.0</td></tr>
-<tr><td>kotlin-sdk and kotlin-attest (Android)</td><td>7.1.1</td></tr>
-<tr><td>trustpin_sdk and trustpin_attest (Flutter)</td><td>7.1.1</td></tr>
-<tr><td>@trustpin/react-native and @trustpin/react-native-attest</td><td>7.1.1</td></tr>
+<tr><td>TrustPinKit and TrustPinAttestKit (Swift)</td><td>8.0.0</td></tr>
+<tr><td>kotlin-sdk and kotlin-attest (Android)</td><td>8.0.0</td></tr>
+<tr><td>trustpin_sdk and trustpin_attest (Flutter)</td><td>8.0.0</td></tr>
+<tr><td>@trustpin/react-native and @trustpin/react-native-attest</td><td>8.0.0</td></tr>
 <tr><td>attest-verifier</td><td>1.0.0</td></tr>
-<tr><td>trustpin-cli</td><td>7.0.0</td></tr>
+<tr><td>trustpin-cli</td><td>8.0.3</td></tr>
 </tbody></table></div>
 <p>If your installed SDK behaves differently from what the skill says, the SDK is the source of truth. The API references are the most current: <a href="https://trustpin-cloud.github.io/swift.sdk">Swift</a>, <a href="https://trustpin-cloud.github.io/kotlin.sdk">Kotlin</a>, <a href="https://trustpin-cloud.github.io/flutter.sdk">Flutter</a>, <a href="https://trustpin-cloud.github.io/react-native.sdk">React Native</a>. Tell your agent what differed, and tell us.</p>
 </section>

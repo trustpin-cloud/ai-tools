@@ -4,12 +4,12 @@ Use this when the user asks to check or audit app attestation, or before a relea
 
 ## App
 
-1. Every TrustPin package (pinning, attestation, adapters, wrappers) is on the same version, 7.1 or later.
+1. Every TrustPin package (pinning, attestation, adapters, wrappers) is on one 8.0.x version. On iOS and macOS the native SDK comes from Swift Package Manager (8.0.0 is not on CocoaPods).
 2. Pinning is set up before attestation, for the same instance id.
-3. The attestation keys are in the config file the app actually bundles, the verifier URL is HTTPS on a host name, and the attested hosts are exactly the user's own API hosts that verify the token.
+3. The attestation keys are in the config file the app actually bundles, the verifier URL is HTTPS on a host name, and the attested hosts are exactly the user's own API hosts that verify the token, written in ASCII form (`xn--` for an internationalized name).
 4. Setup runs once per launch, its errors are logged, and they do not block or crash launch.
 5. A binding is set (`bindToHeader("Authorization")` or `setTokenBinding`), and it matches what the API compares `bind` with.
-6. Every HTTP client that calls an attested host carries the header through the path the reference gives (adapter, interceptor, `addingAttestation`, `attestationHeaders`). On Flutter, `TrustPinDioInterceptor` gets `dio:`. No client copies the header onto a redirect by hand.
+6. Every HTTP client that calls an attested host carries the header through the path the reference gives (adapter, interceptor, `addingAttestation`, `attestationHeaders`). On Flutter, Dio uses `TrustPinDioAdapter` (`TrustPinDioInterceptor` is removed in 8.0.0). No client copies the header onto a redirect by hand.
 7. No code waits for a token before sending, fails a request for a missing token, or loops on `getToken()`.
 8. No debug token in the repository: not in config files, source, `app.json`, `launch.json`, committed `.env` or Gradle properties. It is passed only to debug builds.
 9. No token, assertion, bound value or debug token is logged, shown, or sent to analytics.

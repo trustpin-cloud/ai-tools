@@ -51,13 +51,13 @@ cp -r ai-tools/skills/trustpin-integration ai-tools/skills/trustpin-attestation 
 - The skill is instructions and reference text. It adds no MCP server, no hooks, and no background process.
 - `skills/trustpin-integration/scripts/find_hosts.py` runs only when the agent or you start it. It reads source and config files in your project and prints the hostnames it finds. It makes no network requests and writes no files.
 - The attestation skill writes code in your app and, if you ask, in your API. It never contacts your verifier or the TrustPin API itself, never asks for the verifier's keys, secrets or debug tokens, and never publishes an attestation policy without your explicit go-ahead.
-- The skill may tell the agent to run the TrustPin CLI (`trustpin-cli`) if you have installed it. The CLI talks to the TrustPin API using a token you configure yourself. The skill instructs the agent never to ask for that token, the master password, or a private key, and never to publish a configuration without your explicit go-ahead.
+- The skill may tell the agent to run the TrustPin CLI (`trustpin-cli`) if you have installed it. The CLI talks to the TrustPin API using a token you configure yourself. The skill instructs the agent never to ask for that token, the master password, or a private key, and never to publish a configuration without your explicit go-ahead. Choosing a domain's pinning policy and approving a certificate authority stay with you, in the TrustPin console: the skills never do either.
 - The plugin itself reads no credentials and sends nothing anywhere. `references/cli.md` is documentation for your own shell and CI. It contains no credential values and no commands that read credentials: you enter your API token and master password at the CLI's own prompt, or supply them from your CI secret store as TrustPin's DevOps guide describes. The skill never asks for these values, never writes them to a file, and never shows them in a command.
 - `references/cli.md` also shows how to install `trustpin-cli` in CI: it downloads a pinned release binary from the TrustPin GitHub release and verifies its SHA-256 digest before running it. This is text for you to put in your own pipeline. The plugin does not download or execute anything.
 
 ## Verified against
 
-TrustPinKit and TrustPinAttestKit 7.1.0; kotlin-sdk, trustpin_sdk, @trustpin/react-native and their attestation packages kotlin-attest, trustpin_attest and @trustpin/react-native-attest 7.1.1; attest-verifier 1.0.0; trustpin-cli 7.0.0. See `CHANGELOG.md` for what "verified" covers.
+TrustPinKit, kotlin-sdk, trustpin_sdk, @trustpin/react-native and their attestation packages TrustPinAttestKit, kotlin-attest, trustpin_attest and @trustpin/react-native-attest 8.0.0; attest-verifier 1.0.0; trustpin-cli 8.0.3. See `CHANGELOG.md` for what "verified" covers.
 
 Documentation: https://docs.trustpin.cloud. Technical support: support@trustpin.cloud. Other inquiries: contact@trustpin.cloud. Issues and corrections are welcome: see [CONTRIBUTING.md](CONTRIBUTING.md). Security reports: see [SECURITY.md](SECURITY.md).
 
