@@ -4,17 +4,31 @@ Source: https://docs.trustpin.cloud/attestation/sdk/kotlin. API reference: https
 
 ## Requirements
 
-Android API 25+, Kotlin 2.2.0+ (the libraries target JVM 11). `kotlin-sdk` set up in the app at the same version as `kotlin-attest`, 8.0.0; any adapter (`trustpin-okhttp`, `trustpin-ktor`) on that version too. Upgrading from 7.x: follow https://docs.trustpin.cloud/sdk/kotlin#migrating-to-800 first. Key Attestation needs hardware-backed key attestation (emulators offer only software attestation, never accepted). Play Integrity needs Google Play on the device, and only when the policy asks for it.
+Android API 25+, Kotlin 2.2.0+ (the libraries target JVM 11). `kotlin-sdk` set up in the app at the same version as `kotlin-attest`, 9.0.0; any adapter (`trustpin-okhttp`, `trustpin-ktor`) on that version too. Upgrading from 8.x: follow https://docs.trustpin.cloud/sdk/kotlin#migrating-to-900 (the TrustPin Maven repository, and the project's ES512 public key in the pinning configuration; the attestation code needs no change). From 7.x, also https://docs.trustpin.cloud/sdk/kotlin#migrating-to-800. Key Attestation needs hardware-backed key attestation (emulators offer only software attestation, never accepted). Play Integrity needs Google Play on the device, and only when the policy asks for it.
 
 ## Install
 
+From 9.0.0, TrustPin is published in the TrustPin Maven repository, not on Maven Central (8.0.0 and earlier stay on Maven Central). If the pinning setup has not added it yet, add it once, in `settings.gradle.kts` (or the project's `allprojects { repositories { ... } }`):
+
+```kotlin
+dependencyResolutionManagement {
+    repositories {
+        google()
+        mavenCentral()
+        maven("https://maven.trustpin.cloud") {
+            content { includeGroup("cloud.trustpin") }
+        }
+    }
+}
+```
+
 ```kotlin
 dependencies {
-    implementation("cloud.trustpin:kotlin-sdk:8.0.0")
-    implementation("cloud.trustpin:kotlin-attest:8.0.0")
+    implementation("cloud.trustpin:kotlin-sdk:9.0.0")
+    implementation("cloud.trustpin:kotlin-attest:9.0.0")
     // The adapter for the app's client, if not already there:
-    implementation("cloud.trustpin:trustpin-okhttp:8.0.0")   // OkHttp, Retrofit
-    implementation("cloud.trustpin:trustpin-ktor:8.0.0")     // Ktor with the OkHttp engine; includes trustpin-okhttp
+    implementation("cloud.trustpin:trustpin-okhttp:9.0.0")   // OkHttp, Retrofit
+    implementation("cloud.trustpin:trustpin-ktor:9.0.0")     // Ktor with the OkHttp engine; includes trustpin-okhttp
 }
 ```
 
@@ -22,7 +36,7 @@ Follow the project's convention (version catalog, Groovy DSL). The adapters do n
 
 ## Configure
 
-Add to `app/src/main/assets/trustpin.json`, next to the pinning keys:
+Add to `app/src/main/assets/trustpin.json`, next to the pinning keys (with TrustPin 9 these include `public_keys` with the member `es512`):
 
 ```json
 "attest_verifier_url": "https://attest.example.com",
@@ -70,7 +84,7 @@ appScope.launch {
 | OkHttp or Retrofit pinned with `.trustPin()` | Added automatically, including the right header on each redirect. Build the client after `TrustPin.setup` |
 | Ktor with `engine { trustPin() }` | Added automatically |
 | OkHttp pinned with `makeTlsPair()` by hand | Switch to the adapter's `.trustPin()`, which also installs the attestation interceptor. From 8.0.0 an OkHttp client given the socket factory and trust manager by hand is not supported for pinning either |
-| Any other client | `TrustPinAttest.attestationHeaders(url, requestHeaders)`, add them yourself, and turn automatic redirects off (or rebuild each hop's headers with `TrustPin.redirectedRequestHeaders`) |
+| Any other client | `TrustPinAttest.attestationHeaders(url, requestHeaders)`, add them yourself, and turn automatic redirects off (or rebuild each hop's headers with `TrustPin.redirectedRequestHeaders(TrustPinAttestationRequest(newUrl, method, headers))`) |
 | gRPC, WebSockets | `TrustPinAttest.getToken()`, sent in `TrustPinAttest.HEADER_NAME` |
 
 ## Sensitive operations

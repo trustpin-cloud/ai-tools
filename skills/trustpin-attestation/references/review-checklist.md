@@ -4,7 +4,7 @@ Use this when the user asks to check or audit app attestation, or before a relea
 
 ## App
 
-1. Every TrustPin package (pinning, attestation, adapters, wrappers) is on one 8.0.x version. On iOS and macOS the native SDK comes from Swift Package Manager (8.0.0 is not on CocoaPods).
+1. Every TrustPin package (pinning, attestation, adapters, wrappers) is on one 9.0.x version, and pinning is configured for TrustPin 9 (the project's ES512 public key; checked by the `trustpin-integration` checklist). On iOS and macOS the native SDK comes from Swift Package Manager (8.0.0 and later are not on CocoaPods). On Android, the build resolves `cloud.trustpin` 9.0.x from `https://maven.trustpin.cloud`.
 2. Pinning is set up before attestation, for the same instance id.
 3. The attestation keys are in the config file the app actually bundles, the verifier URL is HTTPS on a host name, and the attested hosts are exactly the user's own API hosts that verify the token, written in ASCII form (`xn--` for an internationalized name).
 4. Setup runs once per launch, its errors are logged, and they do not block or crash launch.
@@ -21,9 +21,9 @@ Use this when the user asks to check or audit app attestation, or before a relea
 
 ## Project and backend (ask the user, or read the backend code if it is in the repository)
 
-15. The verifier's host is a registered domain of the TrustPin project, and the verifier is at contract version 2 or newer.
+15. The verifier's host is a registered domain of the TrustPin project, and the verifier is at contract version 2 or newer. Its image is pinned to an exact version (`2.0.0` or its digest), never `latest`. A 2.0.0 verifier runs with the project's ES512 (P-521) key and P-521 signing keys.
 16. The policy lists every shipped app: Team ID and bundle ID; package name and every signing-certificate digest, including the Play app signing key.
-17. The API verifies the token as `references/backend.md` describes: JWKS by `kid`, `ES256` and `typ` only, `iss`, `aud`, `exp`, `tp.prj`, binding, no debug tokens in production.
+17. The API verifies the token as `references/backend.md` describes: JWKS by `kid`, `ES512` and `typ` only, `iss`, `aud`, `exp`, `tp.prj`, binding, no debug tokens in production. An `ES256` still accepted after the switch to verifier 2.0.0 is left over from 1.x: remove it.
 18. The API's handling of requests without a valid token is decided per endpoint, and matches the policy mode (log in monitor, refuse in enforce).
 19. `sub` is not used as a device or user identifier.
 

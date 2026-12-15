@@ -1,5 +1,23 @@
 # Changelog
 
+## 3.0.0
+
+- All three skills target TrustPin 9: the 9.0.0 SDKs, trustpin-cli 9.1.0 and the attestation verifier 2.0.0. Every TrustPin package in an app is expected on one 9.0.x version; upgrades from 8.x follow "Migrating from 8 to 9" (https://docs.trustpin.cloud/sdk/migrating-8-to-9).
+- `trustpin-integration`: the pinning configuration has the project's ES512 public key (`PublicKeys`, `public_keys` or `publicKeys`, member `es512`); the older single key stays only in an app updated from an earlier SDK. The Kotlin artifacts come from the TrustPin Maven repository, `https://maven.trustpin.cloud`, and no longer from Maven Central; the Flutter and React Native plugins add that repository themselves, except in an app that sets `PREFER_SETTINGS`. Swift needs Xcode 27.2. Expo fetch on iOS needs the provider line in `AppDelegate` (`EXPO_FETCH_NOT_PINNED`). The project checks add the ES512 key and publishing for SDK 9, which stay a person's decision in the console.
+- `trustpin-cicd` and the CLI reference: trustpin-cli 9.1.0 with the digests of its four binaries. `projects sign` signs one file for each active signing profile, BYOK projects give their ES512 key (`--private-key-es512`) or a signer program for a KMS or an HSM, `projects keys list --require-ready es512-v1` gates a release of an app built with SDK 9, and `projects jws --verify` checks one profile at a time. Registering a key and activating a profile are never part of a pipeline.
+- `trustpin-attestation`: verifier 2.0.0 is ES512 only, with EC P-521 keys, for the policy it reads and the tokens it signs; the API or gateway accepts ES512 only, and each app attests again after the upgrade. A deployment pins an exact image version, never `latest`. New upgrade checklist from verifier 1.x. The attestation APIs of the SDKs did not change from 8.x.
+
+Verification for this release:
+
+| Platform | Packages | What was checked |
+|---|---|---|
+| Swift | TrustPinKit, TrustPinAttestKit 9.0.0 | API names checked against the 9.0.0 documentation; resolved from swift.sdk 9.0.0 and run in the Flutter and Expo apps below |
+| Kotlin | kotlin-sdk, kotlin-attest, trustpin-okhttp, trustpin-ktor 9.0.0 | API names checked against the 9.0.0 documentation; kotlin-sdk, kotlin-attest and trustpin-okhttp resolved from maven.trustpin.cloud and run in the apps below |
+| Flutter | trustpin_sdk, trustpin_attest 9.0.0 | An app with the pub.dev packages built and pinned on iOS and Android; snippets not re-analyzed |
+| React Native | @trustpin/react-native, @trustpin/react-native-attest 9.0.0 | An Expo app with the npm packages prebuilt, built and pinned on iOS and Android; snippets not re-type-checked |
+| CLI | trustpin-cli 9.1.0 | Flags and codes checked against the 9.1.0 documentation; the four digests checked against the release and the Homebrew formula |
+| Verifier | attest-verifier 2.0.0 | Configuration and token rules checked against the 2.0.0 changelog, documentation and examples; not run |
+
 ## 2.0.0
 
 - All three skills target the 8.0.0 SDKs and trustpin-cli 8.0.3. Every TrustPin package in an app is expected on one 8.0.x version; upgrades from 7.x follow each platform's "Migrating to 8.0.0" section.

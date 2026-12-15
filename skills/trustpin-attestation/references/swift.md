@@ -4,7 +4,7 @@ Source: https://docs.trustpin.cloud/attestation/sdk/swift. API reference: https:
 
 ## Requirements
 
-iOS 15+, macOS 13+, Mac Catalyst 15+, tvOS 15+, watchOS 9+, visionOS 2+. Xcode 26.3 or later (Swift 6.2.4 or later). `TrustPinKit` set up in the app at the same version, 8.0.0 (both come from one package). Upgrading from 7.x: follow https://docs.trustpin.cloud/sdk/swift#migrating-to-800 first. The **App Attest** capability on the App ID and in the app target (entitlement `com.apple.developer.devicecheck.appattest-environment`: `development` for Xcode builds, `production` for TestFlight and the App Store). Some Macs and older hardware report App Attest unsupported.
+iOS 15+, macOS 13+, Mac Catalyst 15+, tvOS 15+, watchOS 9+, visionOS 2+. Xcode 27.2 or later (Swift 6.4.2 or later). `TrustPinKit` set up in the app at the same version, 9.0.0 (both come from one package). Upgrading from 8.x: follow https://docs.trustpin.cloud/sdk/swift#migrating-to-900 (the pinning configuration needs the project's ES512 public key; the attestation code needs no change). From 7.x, also https://docs.trustpin.cloud/sdk/swift#migrating-to-800. The **App Attest** capability on the App ID and in the app target (entitlement `com.apple.developer.devicecheck.appattest-environment`: `development` for Xcode builds, `production` for TestFlight and the App Store). Some Macs and older hardware report App Attest unsupported.
 
 Use TrustPinAttestKit from the app process only. App extensions are not supported (Apple supports App Attest in Action, extensible SSO and watchOS extensions only), and extensions sharing the app's Keychain are not supported.
 
@@ -13,7 +13,7 @@ Use TrustPinAttestKit from the app process only. App extensions are not supporte
 Swift Package Manager only: 8.0.0 and later are not on CocoaPods (7.1.0 was the last). Add the `TrustPinAttestKit` product from the same `swift.sdk` package as `TrustPinKit`.
 
 ```swift
-.package(url: "https://github.com/trustpin-cloud/swift.sdk", from: "8.0.0"),
+.package(url: "https://github.com/trustpin-cloud/swift.sdk", from: "9.0.0"),
 // target dependencies:
 .product(name: "TrustPinKit", package: "swift.sdk"),
 .product(name: "TrustPinAttestKit", package: "swift.sdk"),
@@ -71,7 +71,7 @@ Pick the row matching what the app already does for pinning.
 | Alamofire with `TrustPinKitAlamofire` | Add `TrustPinAttestationAdapter()` to the session's interceptor and pass `TrustPinAttestationRedirectHandler()` as its `redirectHandler` |
 | gRPC, WebSockets | `let token = try await TrustPinAttest.getToken()`, sent in `TrustPinAttest.headerName` |
 
-Redirects: TrustPin's URL protocol, session delegates and the Alamofire redirect handler re-request the header for each redirect. A session that needs its own delegate wraps it with `TrustPin.makeURLSessionDelegate(forwardingTo: yourDelegate)`. A session that handles redirects itself without TrustPin's delegate calls `await TrustPin.redirectedRequest(newRequest)` in its redirect callback.
+Redirects: TrustPin's URL protocol, session delegates and the Alamofire redirect handler remove the header and ask again for each redirect's destination. An HTTPS redirect to the same host and port keeps `Authorization` (so header binding keeps working); any other redirect removes it, for that request and the ones after it. A session that needs its own delegate wraps it with `TrustPin.makeURLSessionDelegate(forwardingTo: yourDelegate)`. A session that handles redirects itself without TrustPin's delegate calls `await TrustPin.redirectedRequest(newRequest, previous: task.currentRequest)` in its redirect callback.
 
 With `addingAttestation(to:)` and a request built in many places, add it in the one function that builds or sends requests (an API client's `send`), not at every call site.
 
