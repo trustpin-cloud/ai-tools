@@ -4,17 +4,17 @@ Source: https://docs.trustpin.cloud/sdk/swift. API reference: https://trustpin-c
 
 ## Requirements
 
-iOS 15+, macOS 13+, Mac Catalyst 15+ (also watchOS 9+, tvOS 15+, visionOS 2+). Xcode 26.3+ (Swift 6.2.4+). async/await is required. The Alamofire adapter needs Alamofire 5.10 or later.
+iOS 15+, macOS 13+, Mac Catalyst 15+ (also watchOS 9+, tvOS 15+, visionOS 2+). Xcode 27.2+ (Swift 6.4.2+). async/await is required. The Alamofire adapter needs Alamofire 5.10 or later.
 
 On macOS, including Mac Catalyst apps and iPhone or iPad apps running on a Mac, the app must be signed with the application-identifier entitlement of its own App ID. Without it, setup fails with `configIntegrityFailed`. An app with a legacy App ID prefix lists `$(AppIdentifierPrefix)$(PRODUCT_BUNDLE_IDENTIFIER)` first. Developer ID apps can have the entitlement through a provisioning profile.
 
 ## Install
 
-Swift Package Manager only: `https://github.com/trustpin-cloud/swift.sdk`, version 8.0.0, Up to Next Major. 7.1.0 was the last version on CocoaPods. If the project still has `pod 'TrustPinKit'` (or `TrustPinAttestKit`) in its `Podfile`, remove the pods and add the package instead.
+Swift Package Manager only: `https://github.com/trustpin-cloud/swift.sdk`, version 9.0.0 or later, Up to Next Major. 7.1.0 was the last version on CocoaPods. If the project still has `pod 'TrustPinKit'` (or `TrustPinAttestKit`) in its `Podfile`, remove the pods and add the package instead.
 
 ```swift
 dependencies: [
-    .package(url: "https://github.com/trustpin-cloud/swift.sdk", from: "8.0.0")
+    .package(url: "https://github.com/trustpin-cloud/swift.sdk", from: "9.0.0")
 ],
 targets: [
     .target(name: "YourApp", dependencies: [
@@ -27,7 +27,15 @@ targets: [
 
 For an Xcode project without a `Package.swift`, you usually cannot add the package reliably by editing `project.pbxproj`. Ask the user to add it through File, Add Package Dependencies, and continue with the code.
 
-Upgrading from 7.x: 8.0.0 is a major release. Read "Migrating to 8.0.0" (https://docs.trustpin.cloud/sdk/swift#migrating-to-800) and apply every item that touches the app.
+Upgrading from 8.x: 9.0.0 is a major release. Read "Migrating to 9.0.0" (https://docs.trustpin.cloud/sdk/swift#migrating-to-900, side by side with the other SDKs at https://docs.trustpin.cloud/sdk/migrating-8-to-9) and apply every item:
+
+- Add `PublicKeys` with the member `es512` to `TrustPin-Info.plist` (below), or pass `publicKeys` in code.
+- Keep the existing `PublicKey` entry: the app was released with an earlier SDK.
+- The initializers of `TrustPinConfiguration` that take `publicKey:` without `publicKeys:` are unavailable. Use `init(organizationId:projectId:publicKeys:publicKey:mode:configurationURL:embeddedConfigurationURL:)`. The `publicKey` property is now optional.
+- An embedded configuration file, and a file served at a custom configuration URL, must be the file for SDK 9.
+- The app receives a configuration only after the project publishes for SDK 9 (`project-setup.md`).
+
+Upgrading from 7.x: also read "Migrating to 8.0.0" (https://docs.trustpin.cloud/sdk/swift#migrating-to-800) and apply every item that touches the app.
 
 ## Config file
 
@@ -42,15 +50,22 @@ Create `TrustPin-Info.plist` and make sure it is a member of the app target (Cop
   <string>your-org-id</string>
   <key>ProjectId</key>
   <string>your-project-id</string>
-  <key>PublicKey</key>
-  <string>your-base64-public-key</string>
+  <key>PublicKeys</key>
+  <dict>
+    <key>es512</key>
+    <string>your-base64-es512-public-key</string>
+  </dict>
   <key>Mode</key>
   <string>strict</string>
 </dict>
 </plist>
 ```
 
-Optional keys: `Mode` (`strict` default, or `permissive`, lowercase), `ConfigurationURL` (HTTPS, public host; it must serve the exact signed file), `EmbeddedConfigurationFile` (RASP-protected apps only; from 8.0.0 it must be a copy of a configuration published for the project).
+`PublicKeys` is required: a dictionary whose member `es512` is the project's ES512 public key, Base64, as the dashboard shows it. Members with other names are ignored. A missing or invalid `es512` key makes setup throw `invalidProjectConfig`.
+
+Optional keys: `PublicKey` (the key SDKs before 9 used; keep it in an app updated from an earlier SDK, a new app does not need it), `Mode` (`strict` default, or `permissive`, lowercase), `ConfigurationURL` (HTTPS, public host; it must serve the exact signed file for SDK 9), `EmbeddedConfigurationFile` (RASP-protected apps only; a copy of a configuration published for the project, the file for SDK 9).
+
+In code, the same values: `TrustPinConfiguration(organizationId: "your-org-id", projectId: "your-project-id", publicKeys: ["es512": "your-base64-es512-public-key"], mode: .strict)`.
 
 Per-environment files: `TrustPinConfiguration.fromPlist(fileName: "TrustPin-Info-Debug.plist")`.
 
@@ -143,13 +158,13 @@ To report suspected interception, implement `TrustPinValidationListener` and ins
 
 - `onValidationFailure(instanceId:domain:error:presentedCertificate:)` fires for definitive verdicts: `pinsMismatch`, `allPinsExpired`, `domainNotRegistered`, and `platformTrustFailed` (the server is not trusted by the system or not valid for the host; not a pin verdict). Check `error` before treating a report as a pin mismatch.
 - `onValidationSuccess(instanceId:domain:)` is optional.
-- `onValidationOutcome(instanceId:domain:outcome:)` (8.0.0) is optional and called after every verification, accepted or refused, with the `TrustPinVerificationOutcome`.
+- `onValidationOutcome(instanceId:domain:outcome:)` (8.0.0 and later) is optional and called after every verification, accepted or refused, with the `TrustPinVerificationOutcome`.
 
 All of them are observe-only and cannot change the outcome. `TrustPin.addConfigurationChangeListener(_:)` reports changes of the configuration in use (call `cancel()` on the returned registration); use it to close idle connections to the listed domains.
 
 ## Pinning policies
 
-A domain on **Leaf or issuer** or **Leaf or root** needs nothing in app code beyond SDK 8.0.0: the policy arrives with the downloaded configuration. It is applied on iOS and iPadOS 17.5 and later (iPhone and iPad apps on Apple Vision Pro included) and in native macOS apps on macOS 27 and later. On earlier versions, Mac Catalyst, iPhone and iPad apps on a Mac, tvOS, watchOS and native visionOS, only the leaf pins of the domain apply. Leaf pins are always checked first, and an embedded configuration never grants a CA approval.
+A domain on **Leaf or issuer** or **Leaf or root** needs nothing in app code beyond SDK 8.0.0 or later: the policy arrives with the downloaded configuration. It is applied on iOS and iPadOS 17.5 and later (iPhone and iPad apps on Apple Vision Pro included) and in native macOS apps on macOS 27 and later. On earlier versions, Mac Catalyst, iPhone and iPad apps on a Mac, tvOS, watchOS and native visionOS, only the leaf pins of the domain apply. Leaf pins are always checked first, and an embedded configuration never grants a CA approval.
 
 To see whether a policy covers the app's users, read `outcome.matchedPin` (`.leafCertificate`, `.leafKey`, `.issuerKey`, `.rootKey`, `.noPin`) and `outcome.caCoverage` (`.matched`, `.notMatched`, `.notConfigured`, `.unsupported`, `.expired`, `.ineligibleOrigin`, `.invalidPolicy`, `.unavailable`) in `onValidationOutcome` or from a manual method. Only add this when the user asks for it, and keep the listener fast.
 
@@ -157,10 +172,12 @@ To see whether a policy covers the app's users, read `outcome.matchedPin` (`.lea
 
 Cases of `TrustPinErrors`: `invalidProjectConfig`, `errorFetchingPinningInfo`, `configurationValidationFailed`, `domainNotRegistered`, `pinsMismatch`, `allPinsExpired`, `invalidServerCert`, `platformTrustFailed` (new in 8.0.0), `alreadyInitialized`, `timeout`, `configIntegrityFailed`. The enum may gain cases: keep an `@unknown default` branch in a `switch`.
 
+SDK 9 specifics: `invalidProjectConfig` also means a missing or invalid `es512` key, or an embedded configuration that does not verify with the ES512 key. `errorFetchingPinningInfo` is also thrown while the project has no published configuration for SDK 9. `configurationValidationFailed`: check the ES512 key matches the dashboard, that a file served at a custom configuration URL is the file for SDK 9, and that the device clock is reasonably accurate.
+
 ## App attestation
 
 The same package vends `TrustPinAttestKit`, which adds a `TrustPin-Attestation` token proving requests come from the genuine app on a genuine device. It is a separate product: add it only when the user asks for attestation, and follow the `trustpin-attestation` skill.
 
 ## Multiple projects
 
-`let api = try TrustPin.instance(id: "payments")`, then `try await api.setup(config)` with its own plist. The id must be non-empty, not `"default"`, and match `^[a-zA-Z0-9._-]+$`.
+`let api = try TrustPin.instance(id: "payments")`, then `try await api.setup(config)` with its own plist (`TrustPinConfiguration.fromPlist(fileName: "TrustPin-Payments.plist")`), which carries that project's own `PublicKeys`. The id must be non-empty, not `"default"`, and match `^[a-zA-Z0-9._-]+$`.

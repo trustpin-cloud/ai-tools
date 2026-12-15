@@ -4,11 +4,11 @@ Source: https://docs.trustpin.cloud/attestation/sdk/react-native. Package: https
 
 ## How this platform differs
 
-Like pinning, attestation starts in **native code** before JavaScript runs, from the same config files. React Native's networking is native, so `fetch`, `XMLHttpRequest` and axios carry the `TrustPin-Attestation` header to the attested hosts with nothing to change. Do not wrap `fetch` or add interceptors for the header.
+Like pinning, attestation starts in **native code** before JavaScript runs, from the same config files. React Native's networking is native, so `fetch`, `XMLHttpRequest` and axios carry the `TrustPin-Attestation` header to the attested hosts with nothing to change. From 9.0.0, with Expo on iOS, Expo's `fetch` (`expo/fetch`, the global `fetch` of Expo apps) carries it too, once `npx expo prebuild` has run again. Do not wrap `fetch` or add interceptors for the header.
 
 ## Requirements
 
-React Native 0.85+ (New Architecture), iOS 15+, Android API 25+, Kotlin Gradle plugin 2.2.0+. `@trustpin/react-native` set up at the same version as `@trustpin/react-native-attest`, 8.0.0 (the attestation package's peer range is `~8.0.0`). Upgrading from 7.x: follow https://docs.trustpin.cloud/sdk/react-native#migrating-to-800 first; going back to 7.x is not supported. React Native uses the default TrustPin instance only. Expo Go cannot run it: a development build is required. The native device requirements apply (`references/swift.md`, `references/kotlin.md`).
+React Native 0.85+ (New Architecture), iOS 15+ with Xcode 27.2 or later, Android API 25+, Kotlin Gradle plugin 2.2.0+. `@trustpin/react-native` set up at the same version as `@trustpin/react-native-attest`, 9.0.0 (the attestation package's peer range is `~9.0.0`); they bring the native 9.0.x modules. Upgrading from 8.x: set up `@trustpin/react-native` with the project's ES512 public key (`publicKeys` with the member `es512` in the Expo plugin, or `PublicKeys` / `public_keys` in the config files) and, with Expo, run `npx expo prebuild` again: https://docs.trustpin.cloud/sdk/react-native#migrating-to-900. Neither package's JavaScript API changes, apart from one new pinning error code, `EXPO_FETCH_NOT_PINNED` (iOS). On Android the packages add the TrustPin Maven repository (`https://maven.trustpin.cloud`) to the build; an app whose Gradle settings prefer their own repositories (`PREFER_SETTINGS`) adds it there. From 7.x, also https://docs.trustpin.cloud/sdk/react-native#migrating-to-800; going back to 7.x is not supported. React Native uses the default TrustPin instance only. Expo Go cannot run it: a development build is required. The native device requirements apply (`references/swift.md`, `references/kotlin.md`).
 
 ## Install
 
@@ -16,11 +16,11 @@ React Native 0.85+ (New Architecture), iOS 15+, Android API 25+, Kotlin Gradle p
 npm install @trustpin/react-native @trustpin/react-native-attest
 ```
 
-Use the package manager the project already uses, and keep both packages on the same 8.0.x version.
+Use the package manager the project already uses, and keep both packages on the same 9.0.x version.
 
 ## Expo
 
-List the plugin with the pinning one:
+List the plugin with the pinning one (which, from 9.0.0, carries `"publicKeys": { "es512": "..." }`):
 
 ```json
 ["@trustpin/react-native-attest", {
@@ -57,7 +57,9 @@ override fun onCreate() {
 }
 ```
 
-3. The App Attest capability on the iOS app target. The `trustpin_post_install(installer)` line that the pinning setup puts at the end of the `post_install` block in `ios/Podfile` also links and embeds TrustPinAttestKit; check it is there. Then `cd ios && pod install` and rebuild.
+3. The App Attest capability on the iOS app target. Then the native SDK, the same way pinning gets it:
+   - React Native's Swift Package Manager mode (React Native 0.88 and later, the first choice for bare apps from 9.0.0): the packages' `Package.swift` provides TrustPinAttestKit, with no Podfile line. Run `npx react-native spm update`, then rebuild.
+   - CocoaPods: the `trustpin_post_install(installer)` line that the pinning setup puts at the end of the `post_install` block in `ios/Podfile` also links and embeds TrustPinAttestKit; there is no second line to add. Check it is there, then `cd ios && pod install` and rebuild.
 
 ## JavaScript side
 
