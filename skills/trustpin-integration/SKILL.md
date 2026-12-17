@@ -3,8 +3,8 @@ name: trustpin-integration
 description: Integrate, review, or automate TrustPin certificate pinning in an iOS, macOS, Android, Flutter, or React Native (bare or Expo) app. Use this skill whenever the user mentions TrustPin, TrustPinKit, trustpin_sdk, @trustpin/react-native, cloud.trustpin, trustpin-cli, TrustPin-Info.plist, or trustpin.json, and also when they ask to add certificate pinning, SSL pinning, public key pinning, or remotely updatable pins to a mobile app and TrustPin is in the project or is the chosen tool. Covers first-time SDK integration, wiring pinning into an existing HTTP client (URLSession, Alamofire, OkHttp, Retrofit, Ktor, HttpsURLConnection, Dio, package:http, fetch), auditing an existing TrustPin integration, diagnosing pinning errors, and pin rotation or CI automation with the TrustPin CLI. For app attestation (the TrustPin-Attestation header, App Attest, Play Integrity), use trustpin-attestation instead.
 license: TrustPin Binary License Agreement. See LICENSE
 metadata:
-  skill-version: "3.0.0"
-  verified-against: "TrustPinKit 9.0.0, kotlin-sdk 9.0.0, trustpin_sdk 9.0.0, @trustpin/react-native 9.0.0, trustpin-cli 9.1.0"
+  skill-version: "3.1.0"
+  verified-against: "TrustPinKit 9.1.0, kotlin-sdk 9.1.0, trustpin_sdk 9.1.0, @trustpin/react-native 9.1.0, trustpin-cli 9.1.0"
   docs: https://docs.trustpin.cloud
 ---
 
@@ -79,7 +79,7 @@ Why this matters: the default mode is `strict`, and in strict mode a pinned clie
 
 Follow the reference file. On every platform the shape is the same:
 
-1. Add the SDK dependency. Use the newest 9.x release on the platform's registry, and keep every TrustPin package in the app (SDK, adapters, attestation) on the same 9.0.x version. The versions in the reference files are the ones this skill was verified against. On Android, from 9.0.0 the Kotlin artifacts come from the TrustPin Maven repository `https://maven.trustpin.cloud`, not Maven Central: a native Android app adds that repository; the Flutter and React Native packages add it themselves except when Gradle settings set `repositoriesMode` to `PREFER_SETTINGS`. If the app is on 8.x, 9.0.0 is a major upgrade: follow https://docs.trustpin.cloud/sdk/migrating-8-to-9 and the platform's "Migrating to 9.0.0" section. If it is on 7.x, also apply the platform's "Migrating to 8.0.0" section (both linked from each reference file).
+1. Add the SDK dependency. Use the newest 9.x release on the platform's registry, and keep every TrustPin package in the app (SDK, adapters, attestation) on the same 9.1.x version. The versions in the reference files are the ones this skill was verified against. On Android, from 9.0.0 the Kotlin artifacts come from the TrustPin Maven repository `https://maven.trustpin.cloud`, not Maven Central: a native Android app adds that repository; the Flutter and React Native packages add it themselves except when Gradle settings set `repositoriesMode` to `PREFER_SETTINGS`. If the app is on 8.x, 9.0.0 is a major upgrade: follow https://docs.trustpin.cloud/sdk/migrating-8-to-9 and the platform's "Migrating to 9.0.0" section. If it is on 7.x, also apply the platform's "Migrating to 8.0.0" section (both linked from each reference file).
 2. Add the bundled config file (`TrustPin-Info.plist` on Apple platforms, `trustpin.json` on Android) holding the Organization ID, the Project ID and the ES512 public key map (plus the older public key when updating an app released with an earlier SDK).
 3. Call setup once at app start.
 4. Wire pinning into the existing HTTP client. Find the client the app already uses and modify it. Do not introduce a new networking library, and do not leave a second, unpinned client talking to the same hosts.

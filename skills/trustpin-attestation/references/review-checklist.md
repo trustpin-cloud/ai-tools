@@ -4,7 +4,7 @@ Use this when the user asks to check or audit app attestation, or before a relea
 
 ## App
 
-1. Every TrustPin package (pinning, attestation, adapters, wrappers) is on one 9.0.x version, and pinning is configured for TrustPin 9 (the project's ES512 public key; checked by the `trustpin-integration` checklist). On iOS and macOS the native SDK comes from Swift Package Manager (8.0.0 and later are not on CocoaPods). On Android, the build resolves `cloud.trustpin` 9.0.x from `https://maven.trustpin.cloud`.
+1. Every TrustPin package (pinning, attestation, adapters, wrappers) is on one 9.1.x version, and pinning is configured for TrustPin 9 (the project's ES512 public key; checked by the `trustpin-integration` checklist). On iOS and macOS the native SDK comes from Swift Package Manager (8.0.0 and later are not on CocoaPods). On Android, the build resolves `cloud.trustpin` 9.1.x from `https://maven.trustpin.cloud`.
 2. Pinning is set up before attestation, for the same instance id.
 3. The attestation keys are in the config file the app actually bundles, the verifier URL is HTTPS on a host name, and the attested hosts are exactly the user's own API hosts that verify the token, written in ASCII form (`xn--` for an internationalized name).
 4. Setup runs once per launch, its errors are logged, and they do not block or crash launch.

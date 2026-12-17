@@ -10,16 +10,16 @@ Flutter 3.44.0+. iOS 15+, Android API 25+, macOS 13+. No web, Windows or Linux i
 - macOS, and iPhone or iPad apps on a Mac: the app must be signed with the application identifier entitlement of its own App ID, in every build configuration (Debug, Profile, Release). Flutter's macOS template signs ad hoc until a development team is selected for the `Runner` target; signed ad hoc, setup fails with `CONFIG_INTEGRITY_FAILED`. Tell the user to select a team in Xcode (Signing & Capabilities).
 - Android: Kotlin 2.2.0+, compile SDK 36, OkHttp 4.12.0 or later (the plugin brings 4.12.0; an app on a later OkHttp, 5.x included, keeps its version).
 
-The package bundles the native SDKs (9.0.x), so there is nothing else to install. If the project is below Flutter 3.44, stop and tell the user. Do not upgrade Flutter as a side effect.
+The package bundles the native SDKs (9.1.x), so there is nothing else to install. If the project is below Flutter 3.44, stop and tell the user. Do not upgrade Flutter as a side effect.
 
 ## Install
 
 ```yaml
 dependencies:
-  trustpin_sdk: ^9.0.0
+  trustpin_sdk: ^9.1.0
 ```
 
-Then `flutter pub get`. Confirm `minSdk 25` or higher in `android/app/build.gradle`. If the app uses attestation, `trustpin_attest` must be on the same 9.0.x version.
+Then `flutter pub get`. Confirm `minSdk 25` or higher in `android/app/build.gradle`. If the app uses attestation, `trustpin_attest` must be on the same 9.1.x version.
 
 **Android: the TrustPin Maven repository.** From 9.0.0 the Kotlin SDK is served from `https://maven.trustpin.cloud`, not Maven Central. The plugin adds this repository to the app's build, for the group `cloud.trustpin` only; the standard Flutter template needs no change. If `android/settings.gradle` (or `settings.gradle.kts`) sets `repositoriesMode` to `PREFER_SETTINGS`, add the repository there:
 
@@ -38,7 +38,7 @@ Upgrading from 8.x: 9.0.0 is a major release. Read "Migrating to 9.0.0" (https:/
 - Add `PublicKeys` with the member `es512` to each `TrustPin-Info.plist` and `public_keys` with the member `es512` to `trustpin.json` (below), or pass `publicKeys` to `TrustPinConfiguration`. Keep the existing `PublicKey` / `public_key` (`publicKey` in Dart): the app was released with an earlier SDK.
 - `TrustPinConfiguration` without `publicKeys` does not compile; `publicKey` is now optional (`String?`).
 - Custom platform implementations: `TrustPinSDKPlatform.setup` takes `Map<String, String> publicKeys` in place of the public key, and an optional named `publicKey`.
-- `trustpin_attest` moves to 9.0.x with it and needs no code change.
+- `trustpin_attest` moves to 9.1.x with it and needs no code change.
 - An embedded configuration file, and a file served at a custom configuration URL, must be the file for SDK 9. The app receives a configuration only after the project publishes for SDK 9 (`project-setup.md`).
 
 Upgrading from 7.x: also read "Migrating to 8.0.0" (https://docs.trustpin.cloud/sdk/dart#migrating-to-800); the HTTP integrations changed there. Going back to 7.x is not supported.
@@ -171,7 +171,7 @@ await TrustPin.shared.setLogLevel(TrustPinLogLevel.debug);   // before setup
 All streams are static and observe-only:
 
 - `TrustPin.logs` streams SDK log events.
-- `TrustPin.validationEvents` streams definitive failure verdicts (`PINS_MISMATCH`, `ALL_PINS_EXPIRED`, `DOMAIN_NOT_REGISTERED`, `PLATFORM_TRUST_FAILED`), with the presented certificate as PEM (`event.certificatePem`), for reporting suspected interception. Check `event.error?.code`: `PLATFORM_TRUST_FAILED` is not a pin verdict.
+- `TrustPin.validationEvents` streams definitive failure verdicts (`PINS_MISMATCH`, `ALL_PINS_EXPIRED`, `DOMAIN_NOT_REGISTERED`, `PLATFORM_TRUST_FAILED`), and from 9.1.0 also `INVALID_SERVER_CERT` for a domain without a leaf pin whose certificate authority policy could not be checked for the connection, with the presented certificate as PEM (`event.certificatePem`, `null` when the server presented no certificate), for reporting suspected interception. Check `event.error?.code`: neither `PLATFORM_TRUST_FAILED` nor `INVALID_SERVER_CERT` is a pin mismatch.
 - `TrustPin.verificationOutcomes` (8.0.0 and later) streams one `TrustPinOutcomeEvent` (`instanceId`, `domain`, `outcome`) per verification, accepted or refused.
 
 ## Pinning policies

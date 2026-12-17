@@ -13,7 +13,7 @@ What is pinned: on iOS, every `https` request through React Native's networking 
 
 ## Requirements
 
-React Native 0.85+ with the New Architecture, Node 22.11+, iOS 15+ with Xcode 27.2 or later, Android API 25+ (React Native's default minSdk is 24), Kotlin 2.2.0+, OkHttp 4.12.0 or later on Android. No macOS. Expo Go cannot run pinning, since it is native code: a development build is required. This skill covers `@trustpin/react-native` 9.0.x, which requires the native SDKs 9.0.x (pulled in by the package).
+React Native 0.85+ with the New Architecture, Node 22.11+, iOS 15+ with Xcode 27.2 or later, Android API 25+ (React Native's default minSdk is 24), Kotlin 2.2.0+, OkHttp 4.12.0 or later on Android. No macOS. Expo Go cannot run pinning, since it is native code: a development build is required. This skill covers `@trustpin/react-native` 9.1.x, which requires the native SDKs 9.1.x (pulled in by the package).
 
 - Android: from 9.0.0 the Kotlin SDK is served from the TrustPin Maven repository `https://maven.trustpin.cloud`, not Maven Central. The package adds this repository to the app's build, for the group `cloud.trustpin` only, and the Expo config plugin writes it into the generated `android/build.gradle`. If `android/settings.gradle` (or `settings.gradle.kts`) sets `repositoriesMode` to `PREFER_SETTINGS`, add it there:
 
@@ -40,7 +40,7 @@ npm install @trustpin/react-native
 yarn add @trustpin/react-native
 ```
 
-Use the package manager the project already uses. If `@trustpin/react-native-attest` is installed, keep it on the same 9.0.x version.
+Use the package manager the project already uses. If `@trustpin/react-native-attest` is installed, keep it on the same 9.1.x version.
 
 Upgrading from 8.x: 9.0.0 is a major release, though the JavaScript API does not change. Read "Migrating to 9.0.0" (https://docs.trustpin.cloud/sdk/react-native#migrating-to-900, side by side with the other SDKs at https://docs.trustpin.cloud/sdk/migrating-8-to-9) and apply every item:
 
@@ -203,7 +203,9 @@ try {
 const subscription = TrustPin.onValidationEvent(event => {
   if (event.code) {
     // event.domain, event.code, event.timestampMs.
-    // PLATFORM_TRUST_FAILED is reported here too: not a pin verdict.
+    // PLATFORM_TRUST_FAILED is reported here too: not a pin verdict. From 9.1.0,
+    // INVALID_SERVER_CERT too, for a domain without a leaf pin whose certificate
+    // authority policy could not be checked for the connection.
   }
 });
 ```

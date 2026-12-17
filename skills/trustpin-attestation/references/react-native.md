@@ -8,7 +8,7 @@ Like pinning, attestation starts in **native code** before JavaScript runs, from
 
 ## Requirements
 
-React Native 0.85+ (New Architecture), iOS 15+ with Xcode 27.2 or later, Android API 25+, Kotlin Gradle plugin 2.2.0+. `@trustpin/react-native` set up at the same version as `@trustpin/react-native-attest`, 9.0.0 (the attestation package's peer range is `~9.0.0`); they bring the native 9.0.x modules. Upgrading from 8.x: set up `@trustpin/react-native` with the project's ES512 public key (`publicKeys` with the member `es512` in the Expo plugin, or `PublicKeys` / `public_keys` in the config files) and, with Expo, run `npx expo prebuild` again: https://docs.trustpin.cloud/sdk/react-native#migrating-to-900. Neither package's JavaScript API changes, apart from one new pinning error code, `EXPO_FETCH_NOT_PINNED` (iOS). On Android the packages add the TrustPin Maven repository (`https://maven.trustpin.cloud`) to the build; an app whose Gradle settings prefer their own repositories (`PREFER_SETTINGS`) adds it there. From 7.x, also https://docs.trustpin.cloud/sdk/react-native#migrating-to-800; going back to 7.x is not supported. React Native uses the default TrustPin instance only. Expo Go cannot run it: a development build is required. The native device requirements apply (`references/swift.md`, `references/kotlin.md`).
+React Native 0.85+ (New Architecture), iOS 15+ with Xcode 27.2 or later, Android API 25+, Kotlin Gradle plugin 2.2.0+. `@trustpin/react-native` set up at the same version as `@trustpin/react-native-attest`, 9.1.0 (the attestation package's peer range is `~9.1.0`); they bring the native 9.1.x modules. Upgrading from 8.x: set up `@trustpin/react-native` with the project's ES512 public key (`publicKeys` with the member `es512` in the Expo plugin, or `PublicKeys` / `public_keys` in the config files) and, with Expo, run `npx expo prebuild` again: https://docs.trustpin.cloud/sdk/react-native#migrating-to-900. Neither package's JavaScript API changes, apart from one new pinning error code, `EXPO_FETCH_NOT_PINNED` (iOS). On Android the packages add the TrustPin Maven repository (`https://maven.trustpin.cloud`) to the build; an app whose Gradle settings prefer their own repositories (`PREFER_SETTINGS`) adds it there. From 7.x, also https://docs.trustpin.cloud/sdk/react-native#migrating-to-800; going back to 7.x is not supported. React Native uses the default TrustPin instance only. Expo Go cannot run it: a development build is required. The native device requirements apply (`references/swift.md`, `references/kotlin.md`).
 
 ## Install
 
@@ -16,7 +16,7 @@ React Native 0.85+ (New Architecture), iOS 15+ with Xcode 27.2 or later, Android
 npm install @trustpin/react-native @trustpin/react-native-attest
 ```
 
-Use the package manager the project already uses, and keep both packages on the same 9.0.x version.
+Use the package manager the project already uses, and keep both packages on the same 9.1.x version.
 
 ## Expo
 

@@ -3,8 +3,8 @@ name: trustpin-attestation
 description: Add, review, or troubleshoot TrustPin app attestation, which proves to an API that requests come from the genuine app on a genuine device (Apple App Attest, Android Key Attestation, Google Play Integrity), in iOS, macOS, Android, Flutter, or React Native (bare or Expo) apps, and verify its tokens in the backend or at an API gateway. Use whenever the user mentions TrustPinAttestKit, kotlin-attest, trustpin_attest, @trustpin/react-native-attest, the TrustPin-Attestation or TrustPin-Assertion header, the TrustPin attestation verifier, an attestation policy, or asks for app attestation, App Attest, or Play Integrity with TrustPin. Covers adding the SDK module, token binding, assertions for sensitive operations, debug tokens, verifying tokens in an API, rolling out from monitor to enforce, and publishing the policy with trustpin-cli. For certificate pinning itself, use trustpin-integration.
 license: TrustPin Binary License Agreement. See LICENSE
 metadata:
-  skill-version: "3.0.0"
-  verified-against: "TrustPinAttestKit 9.0.0, kotlin-attest 9.0.0, trustpin_attest 9.0.0, @trustpin/react-native-attest 9.0.0, attest-verifier 2.0.0, trustpin-cli 9.1.0"
+  skill-version: "3.1.0"
+  verified-against: "TrustPinAttestKit 9.1.0, kotlin-attest 9.1.0, trustpin_attest 9.1.0, @trustpin/react-native-attest 9.1.0, attest-verifier 2.0.0, trustpin-cli 9.1.0"
   docs: https://docs.trustpin.cloud/attestation/overview
 ---
 
@@ -49,14 +49,14 @@ The verifier's signing keys, challenge secrets, monitor API key, Play Integrity 
 
 ### 1. Check that pinning is in place
 
-Attestation uses the pinning SDK of the same version: the verifier calls are pinned, and the HTTP integrations that add the header are the pinning ones. If TrustPin pinning is not integrated yet, do it first with the `trustpin-integration` skill. If it is on an older major version, plan the upgrade to 9.0.x with the user before adding attestation, following the platform's "Migrating to 9.0.0" section in the pinning SDK docs (from 7.x, "Migrating to 8.0.0" first): all TrustPin packages in the app must be on one 9.0.x version, and going back from 8.0.0 or later to 7.x is not supported. TrustPin 9 pinning needs the project's ES512 public key and a project published for SDK 9; that is the `trustpin-integration` skill's job. The attestation code itself needs no change from 8.x to 9.0.0.
+Attestation uses the pinning SDK of the same version: the verifier calls are pinned, and the HTTP integrations that add the header are the pinning ones. If TrustPin pinning is not integrated yet, do it first with the `trustpin-integration` skill. If it is on an older major version, plan the upgrade to 9.1.x with the user before adding attestation, following the platform's "Migrating to 9.0.0" section in the pinning SDK docs (from 7.x, "Migrating to 8.0.0" first): all TrustPin packages in the app must be on one 9.1.x version, and going back from 8.0.0 or later to 7.x is not supported. TrustPin 9 pinning needs the project's ES512 public key and a project published for SDK 9; that is the `trustpin-integration` skill's job. The attestation code itself needs no change from 8.x to 9.0.0.
 
 ### 2. Confirm the project side
 
 Ask the user, and walk them through `references/project-side.md` for anything missing:
 
 1. Attestation is set up for the project and a policy is published (in **monitor** mode to start).
-2. The verifier is deployed and reachable over HTTPS, at contract version 2 or newer: verifier 1.0.0 or later. Every SDK from 7.1.x, 9.0.0 included, works with verifier 1.0.0 and with 2.0.0. A new deployment uses `trustpincloud/attest-verifier:2.0.0`, pinned to that exact version (never `latest`, which moves). Verifier 2.0.0 is ES512 only: it needs the project's ES512 key, a policy signed with it, and an API or gateway that accepts ES512 tokens.
+2. The verifier is deployed and reachable over HTTPS, at contract version 2 or newer: verifier 1.0.0 or later. Every SDK from 7.1.x, 9.1.0 included, works with verifier 1.0.0 and with 2.0.0. A new deployment uses `trustpincloud/attest-verifier:2.0.0`, pinned to that exact version (never `latest`, which moves). Verifier 2.0.0 is ES512 only: it needs the project's ES512 key, a policy signed with it, and an API or gateway that accepts ES512 tokens.
 3. The verifier's host is a registered domain of the TrustPin project. In strict mode an unregistered verifier host fails every call (`verifierUnavailable`) and no header is ever sent.
 
 The code can be written before this is done, but it cannot be verified until all three hold.
@@ -76,7 +76,7 @@ Check the reference's requirements against the project before changing anything.
 
 Follow the reference file. On every platform the shape is the same:
 
-1. Add the attestation package at the same 9.0.x version as the pinning package.
+1. Add the attestation package at the same 9.1.x version as the pinning package.
 2. Add the attestation keys (verifier URL and attested hosts, plus the Google Cloud project number on Android only when the policy uses Play Integrity) to the config file pinning already reads.
 3. Set attestation up once per launch, after pinning.
 4. Bind tokens to the user's session, usually `bindToHeader("Authorization")`, and prefetch.
@@ -93,7 +93,7 @@ End with a short summary: files changed, the attested hosts, the binding mode, p
 
 ## Rules that hold on every platform
 
-- **Pinning first, same version.** Set up the pinning instance before the attestation instance with the same identifier, and keep all TrustPin packages (pinning, attestation, adapters) on one 9.0.x version.
+- **Pinning first, same version.** Set up the pinning instance before the attestation instance with the same identifier, and keep all TrustPin packages (pinning, attestation, adapters) on one 9.1.x version.
 - **Only the attested hosts get the header.** List exactly the hosts of the user's own API that will verify the token. Never add third-party hosts. From 8.0.0, write each host in ASCII form (an internationalized name in its `xn--` form): a host written in Unicode fails setup with `INVALID_CONFIGURATION`.
 - **Never block or retry on a missing token in the app.** The SDK sends the request without the header after a short, bounded wait. Do not wrap requests to wait for a token, do not fail them client-side, and do not loop on `getToken()`.
 - **Bind tokens to the session** with `bindToHeader("Authorization")` when requests carry the session in that header, or `setTokenBinding(value)` otherwise. With **Require token binding** on, a failed state with `bindingRequired` before sign-in is expected.

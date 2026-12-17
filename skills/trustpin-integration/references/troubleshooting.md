@@ -18,7 +18,7 @@ Start every diagnosis the same way: set the log level to debug before setup, rep
 **`ERROR_FETCHING_PINNING_INFO`**: the configuration could not be downloaded.
 - No connectivity, or a firewall or proxy blocks outbound HTTPS from the app. If the network only allows listed hosts, the user asks support@trustpin.cloud which hosts to allow.
 - No configuration has been published yet. Confirm with `trustpin-cli projects jws <org> <project>` or in the dashboard under Publish config.
-- Swift, Flutter and React Native 9.0.0: the project has no published configuration for SDK 9 yet. The project adds its ES512 key, activates SDK 9 signing and publishes (`project-setup.md` step 6). Check with `trustpin-cli projects keys list <org> <project> --require-ready es512-v1`.
+- Swift, Flutter and React Native 9.x: the project has no published configuration for SDK 9 yet. The project adds its ES512 key, activates SDK 9 signing and publishes (`project-setup.md` step 6). Check with `trustpin-cli projects keys list <org> <project> --require-ready es512-v1`.
 - Service status: https://status.trustpin.cloud
 - Sandboxed macOS app without the `com.apple.security.network.client` entitlement.
 

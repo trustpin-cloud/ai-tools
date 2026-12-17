@@ -10,11 +10,11 @@ On macOS, including Mac Catalyst apps and iPhone or iPad apps running on a Mac, 
 
 ## Install
 
-Swift Package Manager only: `https://github.com/trustpin-cloud/swift.sdk`, version 9.0.0 or later, Up to Next Major. 7.1.0 was the last version on CocoaPods. If the project still has `pod 'TrustPinKit'` (or `TrustPinAttestKit`) in its `Podfile`, remove the pods and add the package instead.
+Swift Package Manager only: `https://github.com/trustpin-cloud/swift.sdk`, version 9.1.0 or later, Up to Next Major. 7.1.0 was the last version on CocoaPods. If the project still has `pod 'TrustPinKit'` (or `TrustPinAttestKit`) in its `Podfile`, remove the pods and add the package instead.
 
 ```swift
 dependencies: [
-    .package(url: "https://github.com/trustpin-cloud/swift.sdk", from: "9.0.0")
+    .package(url: "https://github.com/trustpin-cloud/swift.sdk", from: "9.1.0")
 ],
 targets: [
     .target(name: "YourApp", dependencies: [
@@ -156,7 +156,7 @@ TrustPin.set(logLevel: .debug)   // before setup; .none, .error, .info, .debug
 
 To report suspected interception, implement `TrustPinValidationListener` and install it with `TrustPin.setValidationListener(_:)`:
 
-- `onValidationFailure(instanceId:domain:error:presentedCertificate:)` fires for definitive verdicts: `pinsMismatch`, `allPinsExpired`, `domainNotRegistered`, and `platformTrustFailed` (the server is not trusted by the system or not valid for the host; not a pin verdict). Check `error` before treating a report as a pin mismatch.
+- `onValidationFailure(instanceId:domain:error:presentedCertificate:)` fires for definitive verdicts: `pinsMismatch`, `allPinsExpired`, `domainNotRegistered`, `platformTrustFailed` (the server is not trusted by the system or not valid for the host; not a pin verdict), and from 9.1.0 `invalidServerCert` when a domain without a leaf pin is refused because its certificate-authority policy could not be checked. Check `error` before treating a report as a pin mismatch.
 - `onValidationSuccess(instanceId:domain:)` is optional.
 - `onValidationOutcome(instanceId:domain:outcome:)` (8.0.0 and later) is optional and called after every verification, accepted or refused, with the `TrustPinVerificationOutcome`.
 
