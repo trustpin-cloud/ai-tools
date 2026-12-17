@@ -57,7 +57,7 @@ cp -r ai-tools/skills/trustpin-integration ai-tools/skills/trustpin-attestation 
 
 ## Verified against
 
-TrustPinKit, kotlin-sdk, trustpin_sdk, @trustpin/react-native and their attestation packages TrustPinAttestKit, kotlin-attest, trustpin_attest and @trustpin/react-native-attest 9.0.0; attest-verifier 2.0.0; trustpin-cli 9.1.0. See `CHANGELOG.md` for what "verified" covers.
+TrustPinKit, kotlin-sdk, trustpin_sdk, @trustpin/react-native and their attestation packages TrustPinAttestKit, kotlin-attest, trustpin_attest and @trustpin/react-native-attest 9.1.0; attest-verifier 2.0.0; trustpin-cli 9.1.0. See `CHANGELOG.md` for what "verified" covers.
 
 Documentation: https://docs.trustpin.cloud. Technical support: support@trustpin.cloud. Other inquiries: contact@trustpin.cloud. Issues and corrections are welcome: see [CONTRIBUTING.md](CONTRIBUTING.md). Security reports: see [SECURITY.md](SECURITY.md).
 

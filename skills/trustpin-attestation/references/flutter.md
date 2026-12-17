@@ -4,14 +4,14 @@ Source: https://docs.trustpin.cloud/attestation/sdk/flutter. Package: https://pu
 
 ## Requirements
 
-Flutter 3.44.0+ (iOS and macOS through Swift Package Manager only, Xcode 27.2 or later). iOS 15+, macOS 13+, Android API 25+, Kotlin Gradle plugin 2.2.0+. `trustpin_sdk` set up in the app at the same version as `trustpin_attest`, 9.0.0 (`trustpin_attest` 9.0.0 accepts only `trustpin_sdk` 9.0.x); they bring the native 9.0.x modules, and the TrustPin Maven repository on Android. Upgrading from 8.x: `trustpin_sdk` 9 needs the project's ES512 public key (https://docs.trustpin.cloud/sdk/dart#migrating-to-900); `trustpin_attest` needs no code change. From 7.x, also https://docs.trustpin.cloud/sdk/dart#migrating-to-800; going back to 7.x is not supported. The App Attest capability on the Runner targets for iOS and macOS. The package wraps the native modules, so their device requirements apply (`references/swift.md`, `references/kotlin.md`).
+Flutter 3.44.0+ (iOS and macOS through Swift Package Manager only, Xcode 27.2 or later). iOS 15+, macOS 13+, Android API 25+, Kotlin Gradle plugin 2.2.0+. `trustpin_sdk` set up in the app at the same version as `trustpin_attest`, 9.1.0 (`trustpin_attest` 9.1.0 accepts only `trustpin_sdk` 9.1.x); they bring the native 9.1.x modules, and the TrustPin Maven repository on Android. Upgrading from 8.x: `trustpin_sdk` 9 needs the project's ES512 public key (https://docs.trustpin.cloud/sdk/dart#migrating-to-900); `trustpin_attest` needs no code change. From 7.x, also https://docs.trustpin.cloud/sdk/dart#migrating-to-800; going back to 7.x is not supported. The App Attest capability on the Runner targets for iOS and macOS. The package wraps the native modules, so their device requirements apply (`references/swift.md`, `references/kotlin.md`).
 
 ## Install
 
 ```yaml
 dependencies:
-  trustpin_sdk: ^9.0.0
-  trustpin_attest: ^9.0.0
+  trustpin_sdk: ^9.1.0
+  trustpin_attest: ^9.1.0
 ```
 
 ## Configure

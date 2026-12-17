@@ -30,14 +30,14 @@ Groovy (`settings.gradle`): `maven { url 'https://maven.trustpin.cloud'; content
 
 ```kotlin
 dependencies {
-    implementation("cloud.trustpin:kotlin-sdk:9.0.0")
+    implementation("cloud.trustpin:kotlin-sdk:9.1.0")
     // Adapters. Add the one matching the app's client:
-    implementation("cloud.trustpin:trustpin-okhttp:9.0.0")  // OkHttp, Retrofit
-    implementation("cloud.trustpin:trustpin-ktor:9.0.0")    // Ktor with the OkHttp engine (includes trustpin-okhttp)
+    implementation("cloud.trustpin:trustpin-okhttp:9.1.0")  // OkHttp, Retrofit
+    implementation("cloud.trustpin:trustpin-ktor:9.1.0")    // Ktor with the OkHttp engine (includes trustpin-okhttp)
 }
 ```
 
-Follow the project's existing convention (version catalog, Groovy DSL). The SDK, the adapters and `kotlin-attest` are versioned in lockstep: keep them on the same 9.0.x version. The adapters do not pull in the SDK or the HTTP client; the app supplies both. The OkHttp adapter is built against OkHttp 4.12.
+Follow the project's existing convention (version catalog, Groovy DSL). The SDK, the adapters and `kotlin-attest` are versioned in lockstep: keep them on the same 9.1.x version. The adapters do not pull in the SDK or the HTTP client; the app supplies both. The OkHttp adapter is built against OkHttp 4.12.
 
 Upgrading from 8.x: 9.0.0 is a major release. Read "Migrating to 9.0.0" (https://docs.trustpin.cloud/sdk/kotlin#migrating-to-900, side by side with the other SDKs at https://docs.trustpin.cloud/sdk/migrating-8-to-9) and apply every item:
 
@@ -46,6 +46,8 @@ Upgrading from 8.x: 9.0.0 is a major release. Read "Migrating to 9.0.0" (https:/
 - `TrustPinConfiguration` has a new constructor; `copy` and the `componentN` functions change with it. Kotlin code that calls an 8.0.0 constructor does not compile. Java code that calls one compiles, and `setup` then throws `InvalidProjectConfig`: search Java sources too. Code built against 8.0.0 that calls them must be built again.
 - An embedded configuration, and a file served at a custom configuration URL, must be the file for TrustPin 9.
 - The app receives a configuration only after the project publishes for TrustPin 9 (`project-setup.md`).
+
+Upgrading from 9.0.x to 9.1.x: a listener written in Kotlin declares the `presentedCertificate` parameter of `onValidationFailure` as `X509Certificate?` (it is `null` when the server presented no certificate); Java listeners compile unchanged.
 
 Upgrading from 7.x: also read "Migrating to 8.0.0" (https://docs.trustpin.cloud/sdk/kotlin#migrating-to-800) and apply every item that touches the app. Going back to 7.x is not supported.
 
@@ -163,7 +165,7 @@ TrustPin.setLogLevel(TrustPinLogLevel.DEBUG)   // before setup; NONE, ERROR, INF
 
 To report suspected interception, install a `TrustPinValidationListener` with `TrustPin.setValidationListener(...)`. It observes all TrustPin instances and cannot change the outcome:
 
-- `onValidationFailure(instanceId, domain, error, presentedCertificate)` fires for definitive verdicts: `PinsMismatch`, `AllPinsExpired`, `DomainNotRegistered`, and `PlatformTrustFailed` (not trusted by the system or not valid for the host; not a pin verdict). Check `error` before treating a report as a pin mismatch.
+- `onValidationFailure(instanceId, domain, error, presentedCertificate)` fires for definitive verdicts: `PinsMismatch`, `AllPinsExpired`, `DomainNotRegistered`, `PlatformTrustFailed` (not trusted by the system, not valid for the host, or an empty or too long chain; not a pin verdict), and `InvalidServerCert` when a connection to a domain without a leaf pin is refused because its certificate authority policy could not be checked. `presentedCertificate` is an `X509Certificate?` from 9.1.0, `null` when the server presented no certificate. Check `error` before treating a report as a pin mismatch.
 - `onValidationSuccess(instanceId, domain)` is optional.
 - `onValidationOutcome(instanceId, domain, outcome)` (8.0.0 and later) is optional and called for every verification verdict with the `TrustPinVerificationOutcome`.
 

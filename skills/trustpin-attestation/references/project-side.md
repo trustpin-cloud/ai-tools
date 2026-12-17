@@ -50,7 +50,7 @@ Verifier 2.0.0 is ES512 only, with EC P-521 keys:
 - The JWKS lists P-521 keys with `alg` `ES512`. The API or gateway must accept ES512 only (`references/backend.md`).
 - The app-to-verifier protocol, reason codes and the other environment variables did not change. The Go module path for embedding is `github.com/trustpin-cloud/cloud-console-attest-verifier/v2`.
 
-Every SDK from 7.1.x, 9.0.0 included, requires a verifier at contract version 2 or newer (verifier 1.0.0 or later) and works with 2.0.0. An older verifier makes the SDK report `verifierIncompatible` and send no header.
+Every SDK from 7.1.x, 9.1.0 included, requires a verifier at contract version 2 or newer (verifier 1.0.0 or later) and works with 2.0.0. An older verifier makes the SDK report `verifierIncompatible` and send no header.
 
 ### Upgrading the verifier from 1.x to 2.0.0
 

@@ -4,7 +4,7 @@ Source: https://docs.trustpin.cloud/attestation/sdk/kotlin. API reference: https
 
 ## Requirements
 
-Android API 25+, Kotlin 2.2.0+ (the libraries target JVM 11). `kotlin-sdk` set up in the app at the same version as `kotlin-attest`, 9.0.0; any adapter (`trustpin-okhttp`, `trustpin-ktor`) on that version too. Upgrading from 8.x: follow https://docs.trustpin.cloud/sdk/kotlin#migrating-to-900 (the TrustPin Maven repository, and the project's ES512 public key in the pinning configuration; the attestation code needs no change). From 7.x, also https://docs.trustpin.cloud/sdk/kotlin#migrating-to-800. Key Attestation needs hardware-backed key attestation (emulators offer only software attestation, never accepted). Play Integrity needs Google Play on the device, and only when the policy asks for it.
+Android API 25+, Kotlin 2.2.0+ (the libraries target JVM 11). `kotlin-sdk` set up in the app at the same version as `kotlin-attest`, 9.1.0; any adapter (`trustpin-okhttp`, `trustpin-ktor`) on that version too. Upgrading from 8.x: follow https://docs.trustpin.cloud/sdk/kotlin#migrating-to-900 (the TrustPin Maven repository, and the project's ES512 public key in the pinning configuration; the attestation code needs no change). From 7.x, also https://docs.trustpin.cloud/sdk/kotlin#migrating-to-800. Key Attestation needs hardware-backed key attestation (emulators offer only software attestation, never accepted). Play Integrity needs Google Play on the device, and only when the policy asks for it.
 
 ## Install
 
@@ -24,11 +24,11 @@ dependencyResolutionManagement {
 
 ```kotlin
 dependencies {
-    implementation("cloud.trustpin:kotlin-sdk:9.0.0")
-    implementation("cloud.trustpin:kotlin-attest:9.0.0")
+    implementation("cloud.trustpin:kotlin-sdk:9.1.0")
+    implementation("cloud.trustpin:kotlin-attest:9.1.0")
     // The adapter for the app's client, if not already there:
-    implementation("cloud.trustpin:trustpin-okhttp:9.0.0")   // OkHttp, Retrofit
-    implementation("cloud.trustpin:trustpin-ktor:9.0.0")     // Ktor with the OkHttp engine; includes trustpin-okhttp
+    implementation("cloud.trustpin:trustpin-okhttp:9.1.0")   // OkHttp, Retrofit
+    implementation("cloud.trustpin:trustpin-ktor:9.1.0")     // Ktor with the OkHttp engine; includes trustpin-okhttp
 }
 ```
 

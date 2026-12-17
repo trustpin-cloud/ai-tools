@@ -4,7 +4,7 @@ Source: https://docs.trustpin.cloud/attestation/sdk/swift. API reference: https:
 
 ## Requirements
 
-iOS 15+, macOS 13+, Mac Catalyst 15+, tvOS 15+, watchOS 9+, visionOS 2+. Xcode 27.2 or later (Swift 6.4.2 or later). `TrustPinKit` set up in the app at the same version, 9.0.0 (both come from one package). Upgrading from 8.x: follow https://docs.trustpin.cloud/sdk/swift#migrating-to-900 (the pinning configuration needs the project's ES512 public key; the attestation code needs no change). From 7.x, also https://docs.trustpin.cloud/sdk/swift#migrating-to-800. The **App Attest** capability on the App ID and in the app target (entitlement `com.apple.developer.devicecheck.appattest-environment`: `development` for Xcode builds, `production` for TestFlight and the App Store). Some Macs and older hardware report App Attest unsupported.
+iOS 15+, macOS 13+, Mac Catalyst 15+, tvOS 15+, watchOS 9+, visionOS 2+. Xcode 27.2 or later (Swift 6.4.2 or later). `TrustPinKit` set up in the app at the same version, 9.1.0 (both come from one package). Upgrading from 8.x: follow https://docs.trustpin.cloud/sdk/swift#migrating-to-900 (the pinning configuration needs the project's ES512 public key; the attestation code needs no change). From 7.x, also https://docs.trustpin.cloud/sdk/swift#migrating-to-800. The **App Attest** capability on the App ID and in the app target (entitlement `com.apple.developer.devicecheck.appattest-environment`: `development` for Xcode builds, `production` for TestFlight and the App Store). Some Macs and older hardware report App Attest unsupported.
 
 Use TrustPinAttestKit from the app process only. App extensions are not supported (Apple supports App Attest in Action, extensible SSO and watchOS extensions only), and extensions sharing the app's Keychain are not supported.
 
@@ -13,7 +13,7 @@ Use TrustPinAttestKit from the app process only. App extensions are not supporte
 Swift Package Manager only: 8.0.0 and later are not on CocoaPods (7.1.0 was the last). Add the `TrustPinAttestKit` product from the same `swift.sdk` package as `TrustPinKit`.
 
 ```swift
-.package(url: "https://github.com/trustpin-cloud/swift.sdk", from: "9.0.0"),
+.package(url: "https://github.com/trustpin-cloud/swift.sdk", from: "9.1.0"),
 // target dependencies:
 .product(name: "TrustPinKit", package: "swift.sdk"),
 .product(name: "TrustPinAttestKit", package: "swift.sdk"),

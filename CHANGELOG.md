@@ -1,5 +1,21 @@
 # Changelog
 
+## 3.1.0
+
+- The pinning and attestation skills target the 9.1.0 SDKs. Every TrustPin package in an app is expected on one 9.1.x version; the install snippets name 9.1.0. trustpin-cli 9.1.0 and attest-verifier 2.0.0 do not change.
+- `trustpin-integration`: the validation listener and the validation events also report `invalidServerCert` (`INVALID_SERVER_CERT`) when a connection to a domain without a leaf pin is refused because its certificate authority policy could not be checked for that connection; a listener checks the error before it treats a report as a pin mismatch. Kotlin: the `presentedCertificate` parameter of `onValidationFailure` is `X509Certificate?`, `null` when the server presented no certificate, so a Kotlin listener changes its override when it moves from 9.0.x; an empty or too long certificate chain is reported as `PlatformTrustFailed`. Flutter: `certificatePem` can be `null`.
+
+Verification for this release:
+
+| Platform | Packages | What was checked |
+|---|---|---|
+| Swift | TrustPinKit, TrustPinAttestKit 9.1.0 | API names checked against the 9.1.0 changelog and documentation; resolved from swift.sdk 9.1.0 in the React Native example, which built and passed its tests |
+| Kotlin | kotlin-sdk, kotlin-attest, trustpin-okhttp, trustpin-ktor 9.1.0 | API names checked against the 9.1.0 changelog and documentation; all four found on maven.trustpin.cloud; kotlin-sdk and kotlin-attest resolved in the React Native Android build, which passed its tests |
+| Flutter | trustpin_sdk, trustpin_attest 9.1.0 | The plugin repository's checks at the 9.1.0 release commit (Android, iOS and macOS builds, Dart tests); snippets not re-analyzed |
+| React Native | @trustpin/react-native, @trustpin/react-native-attest 9.1.0 | The package repository's checks at the 9.1.0 release commit (Android, iOS, JavaScript); snippets not re-type-checked |
+| CLI | trustpin-cli 9.1.0 | Unchanged from 3.0.0 |
+| Verifier | attest-verifier 2.0.0 | Unchanged from 3.0.0 |
+
 ## 3.0.0
 
 - All three skills target TrustPin 9: the 9.0.0 SDKs, trustpin-cli 9.1.0 and the attestation verifier 2.0.0. Every TrustPin package in an app is expected on one 9.0.x version; upgrades from 8.x follow "Migrating from 8 to 9" (https://docs.trustpin.cloud/sdk/migrating-8-to-9).
